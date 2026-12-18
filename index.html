@@ -115,7 +115,7 @@
 
       <div id="modal-fields" class="space-y-3 mb-4">
         <input id="modal-pin" type="password" placeholder="Code PIN Animateur (1234)" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
-        <input id="modal-title-input" type="text" placeholder="Nom de la session (ex: Plénière MOP)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
+        <input id="modal-title-input" type="text" placeholder="Nom de la session (ex: Atelier PAC & Marketing U)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
         <input id="modal-code-input" type="text" maxlength="4" placeholder="CODE (EX: A7K2)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white uppercase tracking-[0.3em] font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-u-teal text-base text-u-teal" />
       </div>
 
@@ -251,7 +251,6 @@
 
           <div id="studio-slides-list" class="space-y-2 max-h-[390px] overflow-y-auto pr-1 mb-3"></div>
 
-          <!-- Indication visuelle du Récapitulatif automatique en fin de parcours -->
           <div class="p-3 rounded-2xl border border-dashed border-u-teal/40 bg-u-tealLight/30 mb-5 flex items-center gap-2.5">
             <span class="text-base">🏆</span>
             <div class="text-xs">
@@ -341,10 +340,10 @@
       </div>
 
       <!-- Scène Centrale Plein Écran -->
-      <div class="flex-1 p-4 sm:p-7 overflow-y-auto flex flex-col">
-        <div class="max-w-6xl w-full mx-auto flex-1 u-card p-6 sm:p-11 rounded-3xl flex flex-col justify-between">
+      <div class="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col">
+        <div class="max-w-6xl w-full mx-auto flex-1 u-card p-6 sm:p-10 rounded-3xl flex flex-col justify-between">
           <div class="flex-1 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <span id="live-slide-badge" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-u-tealLight text-u-tealDark">
                 Question 1/1
               </span>
@@ -359,8 +358,8 @@
               </div>
             </div>
 
-            <h2 id="live-slide-title" class="text-2xl sm:text-4xl font-extrabold text-u-navy mb-2 leading-tight"></h2>
-            <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-lg mb-6 font-medium"></p>
+            <h2 id="live-slide-title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-u-navy mb-2 leading-snug"></h2>
+            <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-base mb-6 font-medium"></p>
 
             <div id="live-stage-content" class="flex-1 flex flex-col justify-center"></div>
           </div>
@@ -469,12 +468,12 @@
       role: null,
       presenterView: "studio",
       sessionCode: "",
-      sessionTitle: "Plénière Coopérative U",
+      sessionTitle: "Atelier PAC & Marketing Coopérative U",
       participantName: "Anonyme",
       slides: [],
       selectedStudioIndex: 0,
       studioDirty: false,
-      currentIndex: 0, // de 0 à slides.length (slides.length = Écran Récapitulatif Final)
+      currentIndex: 0,
       votingOpen: true,
       showResults: true,
       responses: [],
@@ -482,7 +481,8 @@
       serverRespVer: "",
       participantSlide: null,
       participantIsRecap: false,
-      voteStatusBySlide: {},
+      voteStatusBySlide: {}, // Clé indexée sur `${slide.id}_r${slide.resetToken || 0}` pour réautoriser le vote après "Effacer slide"
+      votedBaseSlideIds: {}, // Sert uniquement à afficher une notification quand une slide déjà votée est réinitialisée
       lastVotePayload: null,
       sendingMultiInput: false,
       multiInputFeedback: "",
@@ -522,43 +522,102 @@
       return `${base}?join=${encodeURIComponent(code)}`;
     }
 
-    // Plus aucune mention de "Scannez le QR code" dans le sous-titre envoyé aux participants déjà connectés
+    // Clé unique combinant l'ID de la slide et son compteur de réinitialisation (resetToken)
+    function getSlideVoteKey(slide) {
+      if (!slide) return "";
+      return `${slide.id}_r${Number(slide.resetToken || 0)}`;
+    }
+
+    // Questionnaire par défaut : Accueil + les 8 questions PAC & Marketing Coopérative U
     function getDefaultSlides() {
+      const now = Date.now();
       return [
         {
-          id: "s_" + Date.now() + "_1",
+          id: `s_${now}_0`,
           type: "welcome",
-          question: "Bienvenue à notre session interactive !",
+          resetToken: 0,
+          question: "Bienvenue à notre session PAC & Marketing Coopérative U !",
           subtitle: "Installez-vous confortablement, la première question va démarrer dans un instant."
         },
         {
-          id: "s_" + Date.now() + "_2",
+          id: `s_${now}_1`,
           type: "poll",
-          question: "Quel est notre levier prioritaire sur ce trimestre ?",
-          subtitle: "Sélectionnez une réponse parmi les propositions",
-          options: ["Performance commerciale", "Simplification des outils", "Innovation & Digital", "Expérience Magasin / Client"]
+          resetToken: 0,
+          question: "1. Plan d'Action Commerciale (PAC) — Pour le PAC de l'année prochaine, quelle mécanique promotionnelle doit concentrer la majorité de nos investissements marges ?",
+          subtitle: "Sélectionnez une réponse parmi les 4 mécaniques proposées",
+          options: [
+            "A. Les remises immédiates agressives sur les grandes marques nationales (trafic pur)",
+            "B. Le crédit Carte U cagnotté (fidélisation et réachat en magasin)",
+            "C. Les lots virtuels / multi-achats (« le 2e à -50 % ») pour soutenir les volumes",
+            "D. La baisse du nombre de temps forts au profit du réinvestissement en prix facial fond de rayon"
+          ]
         },
         {
-          id: "s_" + Date.now() + "_3",
-          type: "scatter",
-          question: "Positionnez ce projet selon sa Valeur et sa Facilité",
-          subtitle: "Touchez la matrice pour placer votre curseur",
-          xLeft: "Complexe",
-          xRight: "Rapide à déployer",
-          yTop: "Forte valeur U",
-          yBottom: "Impact modéré"
-        },
-        {
-          id: "s_" + Date.now() + "_4",
+          id: `s_${now}_2`,
           type: "wordcloud",
-          question: "En un mot, comment qualifiez-vous cette dynamique ?",
-          subtitle: "Envoyez un ou plusieurs mots-clés"
+          resetToken: 0,
+          question: "2. Sélection des UB en prospectus et TG — En 1 ou 2 mots maximum, quelle famille de produits ou typologie d'UB manque aujourd'hui le plus de puissance dans nos sélections promotionnelles ?",
+          subtitle: "Exemples : Premiers prix, Frais trad, PME locales, Format familial, Marque U, Bio, Hygiène..."
         },
         {
-          id: "s_" + Date.now() + "_5",
-          type: "qa",
-          question: "Questions & Remarques",
-          subtitle: "Posez librement vos questions en direct"
+          id: `s_${now}_3`,
+          type: "poll",
+          resetToken: 0,
+          question: "3. Transition Prospectus Papier vers le Digital — À horizon 12 mois sur votre zone de chalandise, quel scénario d'évolution du budget prospectus papier privilégiez-vous ?",
+          subtitle: "Sélectionnez le scénario privilégié sur votre zone de chalandise",
+          options: [
+            "A. Maintien du distribué boîte aux lettres sur les grands temps forts + digital le reste de l'année",
+            "B. Bascule intégrale vers le 100 % digital (Meta, Google, Waze, WhatsApp/SMS, App Mon Magasin U)",
+            "C. Arrêt du non-adressé, remplacé par du courrier adressé ciblé sur les meilleurs clients Carte U + digital",
+            "D. Statu quo sur la distribution papier tant que la concurrence locale distribue encore"
+          ]
+        },
+        {
+          id: `s_${now}_4`,
+          type: "wordcloud",
+          resetToken: 0,
+          question: "4. Animation commerciale & Théâtralisation magasin — En 1 ou 2 mots, quel temps fort commercial (existant ou à créer) aimeriez-vous voir devenir notre événement N°1 en surface de vente l'an prochain ?",
+          subtitle: "Exemples : Foire aux vins, Anniversaire U, Producteurs locaux, Anti-inflation, Boucherie, Rentrée..."
+        },
+        {
+          id: `s_${now}_5`,
+          type: "poll",
+          resetToken: 0,
+          question: "5. Pilotage du mix Media (National vs Local) — Comment souhaitez-vous faire évoluer la clé de répartition de vos cotisations et budgets media ?",
+          subtitle: "Sélectionnez l'évolution souhaitée pour vos budgets media",
+          options: [
+            "A. Renforcer le pot commun national (TV, CTV, Radio, Social) pour soutenir la notoriété de Coopérative U",
+            "B. Augmenter la part activable localement par chaque magasin sur sa zone primaire (géolocalisé, affichage, radio locale)",
+            "C. Garder la répartition actuelle mais créer des campagnes nationales personnalisables automatiquement au nom du magasin",
+            "D. Mutualiser les budgets à l'échelle du bassin de vie / département entre magasins U voisins"
+          ]
+        },
+        {
+          id: `s_${now}_6`,
+          type: "wordcloud",
+          resetToken: 0,
+          question: "6. Programme de fidélité Carte U & CRM — En 1 ou 2 mots, quel avantage ou récompense ferait selon vous le plus la différence pour recruter et activer davantage de porteurs Carte U ?",
+          subtitle: "Exemples : Remise immédiate, Carburant, Cagnotte boostée, Produits offerts, Livraison gratuite, Partenaires locaux..."
+        },
+        {
+          id: `s_${now}_7`,
+          type: "poll",
+          resetToken: 0,
+          question: "7. Marketing opérationnel E-commerce (Courses U) — Quelle doit être la priorité marketing n°1 pour développer Courses U (Drive et Livraison) dans nos magasins cette année ?",
+          subtitle: "Sélectionnez la priorité marketing n°1",
+          options: [
+            "A. Convertir nos clients magasin actuels à la bi-canalité (offres découvertes Drive réservées aux porteurs Carte U)",
+            "B. Conquérir les clients des drives concurrents via des campagnes locales offensives (codes promos, Waze/Google)",
+            "C. Déployer un PAC promotionnel spécifique au Drive (lots volumineux, exclusivités web, anti-gaspi digital) distinct du magasin",
+            "D. Pousser les services additionnels (livraison à domicile, créneaux express, casiers/points retrait)"
+          ]
+        },
+        {
+          id: `s_${now}_8`,
+          type: "wordcloud",
+          resetToken: 0,
+          question: "8. Autonomie magasin vs Tronc commun d'UB — En un seul mot, citez le rayon ou la catégorie où il est indispensable que l'Associé garde la main localement sur le choix des UB en promo :",
+          subtitle: "Exemples : Boucherie, Vins, Liquides, Fruits-légumes, Charcuterie, Marée, Régional, Bazar..."
         }
       ];
     }
@@ -567,7 +626,6 @@
       return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    // Nettoie sur mobile toute ancienne phrase demandant de scanner un QR code alors que l'utilisateur l'a déjà scanné
     function cleanWelcomeSubtitleForMobile(sub) {
       const txt = String(sub || "").trim();
       if (!txt || /qr\s*code|scannez/i.test(txt)) {
@@ -581,7 +639,7 @@
       t.innerHTML = `<span class="w-2 h-2 rounded-full bg-u-cyan shrink-0"></span><span>${escapeHTML(msg)}</span>`;
       t.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
     }
 
     function generateCode() {
@@ -603,7 +661,7 @@
     }
 
     // =====================================================================
-    // PLEIN ÉCRAN & REPRISE SYSTÉMATIQUE AU DÉBUT (ÉTAPE 1)
+    // PLEIN ÉCRAN & REPRISE AU DÉBUT
     // =====================================================================
     function requestBrowserFullscreen() {
       const el = document.documentElement;
@@ -622,7 +680,6 @@
       document.fullscreenElement ? exitBrowserFullscreen() : requestBrowserFullscreen();
     }
 
-    // Quand on lance ou reprend une présentation/partage d'écran, on repart toujours de l'étape 1 (index 0)
     async function launchLiveFullscreen(resetToStart = true) {
       requestBrowserFullscreen();
       if (resetToStart) {
@@ -659,7 +716,7 @@
 
     function openNewSessionModal() {
       document.getElementById("modal-title").textContent = "Nouvelle session Coopérative U";
-      document.getElementById("modal-desc").textContent = "Saisissez le code PIN animateur et nommez votre présentation.";
+      document.getElementById("modal-desc").textContent = "Saisissez le code PIN animateur et nommez votre présentation (pré-remplie avec les 8 questions PAC & Marketing).";
       document.getElementById("modal-fields").classList.remove("hidden");
       document.getElementById("modal-pin").classList.remove("hidden");
       document.getElementById("modal-title-input").classList.remove("hidden");
@@ -679,7 +736,7 @@
           err.classList.remove("hidden");
           return;
         }
-        const title = document.getElementById("modal-title-input").value.trim() || "Session Coopérative U";
+        const title = document.getElementById("modal-title-input").value.trim() || "Atelier PAC & Marketing Coopérative U";
         closeModal();
 
         state.role = "presenter";
@@ -758,10 +815,9 @@
           closeModal();
           state.role = "presenter";
           state.sessionCode = code;
-          state.sessionTitle = json.title || "Session Coopérative U";
+          state.sessionTitle = json.title || "Atelier PAC & Marketing Coopérative U";
           state.slides = (json.slides && json.slides.length > 0) ? json.slides : getDefaultSlides();
           state.selectedStudioIndex = 0;
-          // Remise automatique au début (index 0) lorsqu'on rouvre une session
           state.currentIndex = 0;
           state.votingOpen = true;
           state.showResults = json.showResults !== false;
@@ -903,18 +959,18 @@
 
     function addSlide(type) {
       const id = "s_" + Date.now() + "_" + Math.floor(Math.random() * 999);
-      let s = { id, type, question: "", subtitle: "" };
+      let s = { id, type, resetToken: 0, question: "", subtitle: "" };
       if (type === "poll") {
         s.question = "Votre question de sondage ?";
         s.subtitle = "Sélectionnez une réponse";
-        s.options = ["Proposition 1", "Proposition 2", "Proposition 3"];
+        s.options = ["Proposition A", "Proposition B", "Proposition C"];
       } else if (type === "scatter") {
         s.question = "Positionnez votre évaluation";
         s.subtitle = "Touchez le repère pour placer votre point";
         s.xLeft = "Complexe"; s.xRight = "Simple"; s.yTop = "Prioritaire"; s.yBottom = "Secondaire";
       } else if (type === "wordcloud") {
-        s.question = "Quel mot résume votre avis ?";
-        s.subtitle = "Envoyez un mot court";
+        s.question = "En 1 ou 2 mots, quel est votre avis ?";
+        s.subtitle = "Envoyez un ou deux mots courts";
       } else if (type === "qa") {
         s.question = "Questions & Échanges";
         s.subtitle = "Posez vos questions en direct";
@@ -968,7 +1024,6 @@
           </div>
         `;
       } else if (slide.type === "scatter") {
-        // Configuration des 4 axes + Aperçu visuel interactif en exemple côte à côte
         specificHTML = `
           <div class="mt-6 grid md:grid-cols-12 gap-6 items-center bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200/80">
             <div class="md:col-span-6 space-y-3">
@@ -1002,19 +1057,16 @@
               <div class="relative w-full max-w-[250px] aspect-square border-2 border-u-teal/35 rounded-2xl scatter-grid shadow-inner bg-white">
                 <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-u-teal/30"></div>
                 <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-u-teal/30"></div>
-                <!-- Libellés mis à jour en temps réel -->
                 <span id="preview-yTop" class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[120px] truncate">${escapeHTML(slide.yTop || 'Haut')}</span>
                 <span id="preview-yBottom" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[120px] truncate">${escapeHTML(slide.yBottom || 'Bas')}</span>
                 <span id="preview-xLeft" class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[85px] truncate">${escapeHTML(slide.xLeft || 'Gauche')}</span>
                 <span id="preview-xRight" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[85px] truncate">${escapeHTML(slide.xRight || 'Droite')}</span>
 
-                <!-- Points d'exemple -->
                 <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:68%; bottom:74%; transform:translate(-50%,50%)"></div>
                 <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:76%; bottom:64%; transform:translate(-50%,50%)"></div>
                 <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:58%; bottom:80%; transform:translate(-50%,50%)"></div>
                 <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:36%; bottom:44%; transform:translate(-50%,50%)"></div>
                 <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:72%; bottom:52%; transform:translate(-50%,50%)"></div>
-                <!-- Barycentre rouge d'exemple -->
                 <div title="Exemple de point moyen" class="absolute w-5 h-5 bg-u-red border-2 border-white rounded-full shadow-md z-10" style="left:62%; bottom:63%; transform:translate(-50%,50%)"></div>
               </div>
               <p class="text-[11px] text-slate-400 mt-2 text-center">Rendu réel vu par vous et les participants</p>
@@ -1038,10 +1090,10 @@
         <div class="space-y-4">
           <div>
             <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Question ou titre projeté</label>
-            <input type="text" value="${escapeHTML(slide.question)}" oninput="updateSlideField('question', this.value)" class="w-full px-4 py-3 rounded-xl border border-slate-200 font-bold text-u-navy focus:outline-none focus:ring-2 focus:ring-u-teal" />
+            <textarea rows="2" oninput="updateSlideField('question', this.value)" class="w-full px-4 py-3 rounded-xl border border-slate-200 font-bold text-u-navy focus:outline-none focus:ring-2 focus:ring-u-teal text-sm leading-snug">${escapeHTML(slide.question)}</textarea>
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">${slide.type === 'welcome' ? 'Message d\'accueil affiché sur le smartphone du participant connecté' : 'Sous-titre / Consigne participant'}</label>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">${slide.type === 'welcome' ? 'Message d\'accueil affiché sur le smartphone du participant connecté' : 'Sous-titre / Exemples affichés aux participants'}</label>
             <input type="text" value="${escapeHTML(slide.subtitle || '')}" oninput="updateSlideField('subtitle', this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-u-teal" />
           </div>
         </div>
@@ -1061,7 +1113,6 @@
           if (t) t.textContent = val || "Sans titre";
         }
       }
-      // Mise à jour instantanée des libellés dans l'aperçu exemple du Nuage 2D sans perdre le focus clavier
       if (["xLeft", "xRight", "yTop", "yBottom"].includes(field)) {
         const prevEl = document.getElementById("preview-" + field);
         if (prevEl) prevEl.textContent = val || field;
@@ -1072,7 +1123,7 @@
       const s = state.slides[state.selectedStudioIndex];
       if (!s) return;
       s.type = newType;
-      if (newType === "poll" && (!s.options || !s.options.length)) s.options = ["Choix 1", "Choix 2"];
+      if (newType === "poll" && (!s.options || !s.options.length)) s.options = ["Choix A", "Choix B"];
       if (newType === "scatter") {
         s.xLeft = s.xLeft || "Complexe"; s.xRight = s.xRight || "Simple";
         s.yTop = s.yTop || "Prioritaire"; s.yBottom = s.yBottom || "Secondaire";
@@ -1137,7 +1188,6 @@
 
     async function saveAndStartLive() {
       requestBrowserFullscreen();
-      // Reprend systématiquement au début (index 0) lorsqu'on lance le Live
       state.currentIndex = 0;
       state.votingOpen = true;
       await saveStudioToCloud(true);
@@ -1145,7 +1195,7 @@
     }
 
     // =====================================================================
-    // LIVE PLEIN ÉCRAN + ÉCRAN RÉCAPITULATIF FINAL
+    // LIVE PLEIN ÉCRAN + EFFACEMENT AUTORISANT LE RE-VOTE PARTICIPANT
     // =====================================================================
     function toggleLiveQR() {
       document.getElementById("live-qr-modal").classList.toggle("hidden");
@@ -1165,9 +1215,8 @@
       }).catch(e => console.error(e));
     }
 
-    // Navigation de 0 jusqu'à state.slides.length (où slides.length === Récapitulatif Final)
     function changeLiveSlide(delta) {
-      const maxIndex = state.slides.length; // Dernier index = Récapitulatif
+      const maxIndex = state.slides.length;
       const next = state.currentIndex + delta;
       if (next < 0 || next > maxIndex) return;
       state.currentIndex = next;
@@ -1188,22 +1237,32 @@
       pushLiveStateInstant();
     }
 
+    // Efface les réponses de la slide ET incrémente son resetToken pour réouvrir immédiatement le vote sur les smartphones
     function clearCurrentSlideResponses() {
       const slide = state.slides[state.currentIndex];
       if (!slide) return;
       openConfirmModal(
-        "Effacer les votes de cette slide ?",
-        "Seules les réponses de la question affichée seront réinitialisées.",
+        "Effacer les réponses de cette slide ?",
+        "Les votes de cette question seront remis à zéro et tous les participants pourront voter à nouveau sur leur téléphone.",
         async () => {
+          slide.resetToken = Number(slide.resetToken || 0) + 1;
+          state.votingOpen = true;
           state.responses = state.responses.filter(r => r.slideId !== slide.id);
           state.serverRespVer = "";
           renderLiveStage();
-          await fetch(CONFIG.SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "clearResponses", session: state.sessionCode, slideId: slide.id })
-          });
-          showToast("Slide remise à zéro.");
+
+          try {
+            await fetch(CONFIG.SCRIPT_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ action: "clearResponses", session: state.sessionCode, slideId: slide.id })
+            });
+            // Sauvegarde le nouveau resetToken en RAM serveur pour débloquer instantanément les participants
+            await saveStudioToCloud(true);
+            showToast("Slide remise à zéro : les participants peuvent revoter !");
+          } catch (e) {
+            showToast("Erreur réseau lors de la remise à zéro.");
+          }
         }
       );
     }
@@ -1223,7 +1282,6 @@
       } catch (e) {}
     }
 
-    // Construit le HTML du Récapitulatif Final de toutes les questions interactives
     function buildRecapHTML() {
       const interactiveSlides = state.slides.filter(s => s.type !== "welcome");
       if (interactiveSlides.length === 0) {
@@ -1231,23 +1289,23 @@
       }
 
       const totalResps = state.responses.length;
-      const uniqueAuthors = new Set(state.responses.map(r => r.auteur || "Anonyme")).size;
 
-      const cardsHTML = interactiveSlides.map((s, i) => {
+      const cardsHTML = interactiveSlides.map((s) => {
         const resps = state.responses.filter(r => r.slideId === s.id);
         let summaryBody = "";
 
         if (s.type === "poll") {
           const total = resps.length;
-          summaryBody = `<div class="space-y-2 mt-3">` + (s.options || []).map((opt, idx) => {
+          const maxCount = total > 0 ? Math.max(...(s.options || []).map(o => resps.filter(r => String(r.v1) === String(o)).length)) : 0;
+          summaryBody = `<div class="space-y-2.5 mt-3">` + (s.options || []).map((opt) => {
             const c = resps.filter(r => String(r.v1) === String(opt)).length;
             const pct = total ? Math.round((c / total) * 100) : 0;
-            const isTop = total > 0 && c === Math.max(...(s.options || []).map(o => resps.filter(r => String(r.v1) === String(o)).length));
+            const isTop = total > 0 && c === maxCount;
             return `
               <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="${isTop ? 'text-u-tealDark font-extrabold' : 'text-u-navy'}">${isTop ? '★ ' : ''}${escapeHTML(opt)}</span>
-                  <span class="text-u-navy">${c} (${pct}%)</span>
+                <div class="flex items-start justify-between gap-3 text-xs font-bold mb-1">
+                  <span class="${isTop ? 'text-u-tealDark font-extrabold' : 'text-u-navy'} leading-snug">${isTop ? '★ ' : ''}${escapeHTML(opt)}</span>
+                  <span class="text-u-navy shrink-0">${c} (${pct}%)</span>
                 </div>
                 <div class="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
                   <div class="${isTop ? 'bg-u-teal' : 'bg-slate-400'} h-2.5 rounded-full" style="width:${pct}%"></div>
@@ -1259,7 +1317,7 @@
 
         else if (s.type === "scatter") {
           if (resps.length === 0) {
-            summaryBody = `<p class="text-xs text-slate-400 mt-3"> aucun point positionné.</p>`;
+            summaryBody = `<p class="text-xs text-slate-400 mt-3">Aucun point positionné.</p>`;
           } else {
             let sx = 0, sy = 0, miniDots = "";
             resps.forEach(r => {
@@ -1295,7 +1353,7 @@
             const w = String(r.v1 || "").trim().toLowerCase();
             if (w) freq[w] = (freq[w] || 0) + 1;
           });
-          const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+          const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 10);
           summaryBody = topWords.length === 0
             ? `<p class="text-xs text-slate-400 mt-3">Aucun mot envoyé.</p>`
             : `<div class="flex flex-wrap gap-1.5 mt-3">` + topWords.map(([w, c], idx) => `
@@ -1321,7 +1379,7 @@
                 <span class="text-[11px] font-extrabold uppercase text-u-tealDark">${typeLabel(s.type)}</span>
                 <span class="text-[11px] font-bold text-slate-400">${resps.length} rép.</span>
               </div>
-              <h4 class="font-extrabold text-u-navy text-sm sm:text-base leading-snug">${escapeHTML(s.question)}</h4>
+              <h4 class="font-extrabold text-u-navy text-sm leading-snug">${escapeHTML(s.question)}</h4>
               ${summaryBody}
             </div>
           </div>
@@ -1331,9 +1389,9 @@
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center gap-3 bg-u-tealLight/60 border border-u-teal/20 px-5 py-3.5 rounded-2xl">
-            <span class="text-sm font-extrabold text-u-navy">📊 Bilan global : <strong class="text-u-tealDark">${totalResps}</strong> contribution(s) enregistrée(s) sur <strong class="text-u-tealDark">${interactiveSlides.length}</strong> activité(s)</span>
+            <span class="text-sm font-extrabold text-u-navy">📊 Bilan global : <strong class="text-u-tealDark">${totalResps}</strong> contribution(s) enregistrée(s) sur <strong class="text-u-tealDark">${interactiveSlides.length}</strong> question(s)</span>
           </div>
-          <div class="grid md:grid-cols-2 gap-4 max-h-[460px] overflow-y-auto pr-1">
+          <div class="grid md:grid-cols-2 gap-4 max-h-[470px] overflow-y-auto pr-1">
             ${cardsHTML}
           </div>
         </div>
@@ -1348,10 +1406,9 @@
       const nextBtn = document.getElementById("btn-next-slide");
 
       if (isRecap) {
-        // Affichage de l'Écran Récapitulatif Final
         document.getElementById("live-slide-badge").textContent = `🏆 Bilan Final • Synthèse de la session`;
         document.getElementById("live-slide-title").textContent = `Récapitulatif — ${state.sessionTitle}`;
-        document.getElementById("live-slide-subtitle").textContent = `Merci à tous pour votre participation ! Voici la synthèse complète de vos réponses.`;
+        document.getElementById("live-slide-subtitle").textContent = `Merci à tous pour vos contributions ! Voici la synthèse complète des réponses.`;
         document.getElementById("live-counter-wrap").classList.add("hidden");
         document.getElementById("live-slide-actions").classList.add("hidden");
         document.getElementById("live-recap-actions").classList.remove("hidden");
@@ -1363,7 +1420,6 @@
         return;
       }
 
-      // Affichage d'une slide normale
       document.getElementById("live-counter-wrap").classList.remove("hidden");
       document.getElementById("live-slide-actions").classList.remove("hidden");
       document.getElementById("live-recap-actions").classList.add("hidden");
@@ -1410,17 +1466,17 @@
       if (slide.type === "poll") {
         const totalVotes = slideResps.length;
         const barColors = ["bg-u-teal", "bg-u-navy", "bg-u-red", "bg-u-mint", "bg-u-cyan", "bg-slate-600"];
-        stage.innerHTML = `<div class="space-y-5">` + (slide.options || []).map((opt, i) => {
+        stage.innerHTML = `<div class="space-y-3.5">` + (slide.options || []).map((opt, i) => {
           const count = slideResps.filter(r => String(r.v1) === String(opt)).length;
           const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
           return `
-            <div class="bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-              <div class="flex justify-between items-baseline mb-2.5">
-                <span class="font-extrabold text-u-navy text-lg sm:text-xl">${escapeHTML(opt)}</span>
-                <span class="text-base sm:text-lg font-black text-u-navy">${count} <span class="text-xs font-bold text-slate-400">vote(s)</span> <span class="text-u-teal ml-1">${pct}%</span></span>
+            <div class="bg-slate-50/80 p-3.5 sm:p-4 rounded-2xl border border-slate-100">
+              <div class="flex items-start justify-between gap-4 mb-2">
+                <span class="font-extrabold text-u-navy text-sm sm:text-base lg:text-lg leading-snug">${escapeHTML(opt)}</span>
+                <span class="text-sm sm:text-base font-black text-u-navy shrink-0">${count} <span class="text-xs font-bold text-slate-400">vote(s)</span> <span class="text-u-teal ml-1">${pct}%</span></span>
               </div>
-              <div class="w-full bg-slate-200/70 rounded-xl h-7 overflow-hidden p-1">
-                <div class="${barColors[i % barColors.length]} h-5 rounded-lg bar-fill" style="width: ${pct}%"></div>
+              <div class="w-full bg-slate-200/70 rounded-xl h-6 overflow-hidden p-1">
+                <div class="${barColors[i % barColors.length]} h-4 rounded-lg bar-fill" style="width: ${pct}%"></div>
               </div>
             </div>
           `;
@@ -1466,10 +1522,10 @@
         const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
         const colors = ["text-u-teal", "text-u-navy", "text-u-red", "text-u-mint", "text-slate-700"];
         stage.innerHTML = entries.length === 0
-          ? `<div class="p-14 rounded-3xl bg-slate-50 border border-slate-200/70 text-center text-slate-400 font-semibold text-lg">En attente des premiers mots des participants...</div>`
-          : `<div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 min-h-[280px] p-8 rounded-3xl bg-slate-50 border border-slate-200/70">` +
+          ? `<div class="p-14 rounded-3xl bg-slate-50 border border-slate-200/70 text-center text-slate-400 font-semibold text-lg">En attente des premières réponses des participants...</div>`
+          : `<div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 min-h-[260px] p-8 rounded-3xl bg-slate-50 border border-slate-200/70">` +
               entries.map(([word, count], i) => {
-                const size = Math.min(64, 22 + count * 8);
+                const size = Math.min(60, 22 + count * 8);
                 return `<span class="font-extrabold ${colors[i % colors.length]} transition-all" style="font-size:${size}px">${escapeHTML(word)} <sup class="text-xs font-black opacity-60">${count}</sup></span>`;
               }).join("") +
             `</div>`;
@@ -1523,8 +1579,9 @@
     function clearAllSessionResponses() {
       openConfirmModal(
         "Vider toutes les réponses ?",
-        `Toutes les réponses de la session ${state.sessionCode} seront supprimées.`,
+        `Toutes les réponses de la session ${state.sessionCode} seront supprimées et les participants pourront revoter sur l'ensemble des questions.`,
         async () => {
+          state.slides.forEach(s => { s.resetToken = Number(s.resetToken || 0) + 1; });
           state.responses = [];
           state.serverRespVer = "";
           renderHistoryTable();
@@ -1533,7 +1590,8 @@
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action: "clearResponses", session: state.sessionCode })
           });
-          showToast("Session vidée.");
+          await saveStudioToCloud(true);
+          showToast("Session vidée : tous les votes sont réouverts.");
         }
       );
     }
@@ -1636,6 +1694,9 @@
       const sig = (isRecap ? "RECAP" : JSON.stringify(newSlide)) + "_" + String(json.votingOpen);
 
       if (sig !== lastParticipantSig) {
+        const prevSlide = state.participantSlide;
+        const wasSameSlideReset = prevSlide && newSlide && prevSlide.id === newSlide.id && Number(newSlide.resetToken || 0) > Number(prevSlide.resetToken || 0);
+
         lastParticipantSig = sig;
         state.participantIsRecap = isRecap;
         state.participantSlide = newSlide;
@@ -1644,6 +1705,10 @@
         state.sendingMultiInput = false;
         state.multiInputFeedback = "";
         renderParticipantStage();
+
+        if (wasSameSlideReset && state.votedBaseSlideIds[newSlide.id]) {
+          showToast("Question réinitialisée : vous pouvez voter à nouveau !");
+        }
       }
     }
 
@@ -1651,7 +1716,6 @@
       const stage = document.getElementById("part-stage");
       const topAccent = `<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-u-cyan via-u-teal to-u-mint"></div>`;
 
-      // Écran Récapitulatif / Fin de session sur le smartphone du participant
       if (state.participantIsRecap) {
         stage.innerHTML = topAccent + `
           <div class="text-center py-8">
@@ -1675,7 +1739,6 @@
         return;
       }
 
-      // Accueil Participant : message chaleureux confirmant la connexion (sans jamais dire de scanner le QR code)
       if (slide.type === "welcome") {
         stage.innerHTML = topAccent + `
           <div class="text-center py-8">
@@ -1701,7 +1764,8 @@
         return;
       }
 
-      const voteState = state.voteStatusBySlide[slide.id];
+      const voteKey = getSlideVoteKey(slide);
+      const voteState = state.voteStatusBySlide[voteKey];
       if (slide.type === "poll" || slide.type === "scatter") {
         if (voteState === "sending") {
           stage.innerHTML = topAccent + `
@@ -1742,8 +1806,8 @@
 
       if (slide.type === "poll") {
         bodyHTML = `<div class="space-y-3 mt-5">` + (slide.options || []).map((opt, idx) => `
-          <button type="button" onclick="submitParticipantVote('poll', ${idx})" class="w-full text-left px-4 py-4 rounded-2xl border-2 border-slate-200/80 hover:border-u-teal active:bg-u-tealLight/60 font-bold text-sm text-u-navy transition cursor-pointer flex items-center justify-between group">
-            <span>${escapeHTML(opt)}</span>
+          <button type="button" onclick="submitParticipantVote('poll', ${idx})" class="w-full text-left px-4 py-3.5 rounded-2xl border-2 border-slate-200/80 hover:border-u-teal active:bg-u-tealLight/60 font-bold text-sm text-u-navy transition cursor-pointer flex items-center justify-between gap-3 group">
+            <span class="leading-snug">${escapeHTML(opt)}</span>
             <span class="w-5 h-5 rounded-full border-2 border-slate-300 group-hover:border-u-teal shrink-0"></span>
           </button>
         `).join("") + `</div>`;
@@ -1776,7 +1840,7 @@
 
         bodyHTML = `
           <div class="mt-5 space-y-3">
-            <input id="part-wc-input" type="text" maxlength="28" ${state.sendingMultiInput ? 'disabled' : ''} placeholder="Votre mot-clé..." class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-u-teal focus:outline-none text-sm font-bold text-u-navy disabled:opacity-50" />
+            <input id="part-wc-input" type="text" maxlength="45" ${state.sendingMultiInput ? 'disabled' : ''} placeholder="Votre réponse en 1 ou 2 mots..." class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-u-teal focus:outline-none text-sm font-bold text-u-navy disabled:opacity-50" />
             <button type="button" ${state.sendingMultiInput ? 'disabled' : ''} onclick="submitParticipantVote('wordcloud')" class="w-full py-3.5 rounded-2xl bg-u-teal hover:bg-u-tealDark disabled:opacity-75 text-white font-extrabold text-sm shadow-md shadow-u-teal/20 cursor-pointer flex items-center justify-center gap-2.5">
               ${btnContent}
             </button>
@@ -1807,8 +1871,8 @@
       stage.innerHTML = topAccent + `
         <div>
           <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-u-tealLight text-u-tealDark">${typeLabel(slide.type)}</span>
-          <h2 class="text-xl font-extrabold text-u-navy mt-2 leading-snug">${escapeHTML(slide.question)}</h2>
-          ${slide.subtitle ? `<p class="text-xs text-slate-500 mt-1 font-medium">${escapeHTML(slide.subtitle)}</p>` : ''}
+          <h2 class="text-lg sm:text-xl font-extrabold text-u-navy mt-2 leading-snug">${escapeHTML(slide.question)}</h2>
+          ${slide.subtitle ? `<p class="text-xs text-slate-500 mt-1.5 font-medium leading-relaxed">${escapeHTML(slide.subtitle)}</p>` : ''}
           ${bodyHTML}
         </div>
       `;
@@ -1851,6 +1915,7 @@
         if (!v1) return showToast("Écrivez d'abord votre question.");
       }
 
+      const voteKey = getSlideVoteKey(slide);
       const payload = {
         action: "vote",
         session: state.sessionCode,
@@ -1860,21 +1925,22 @@
         v2: v2,
         auteur: state.participantName
       };
-      state.lastVotePayload = payload;
+      state.lastVotePayload = { payload, voteKey, slideId: slide.id, type };
 
-      await dispatchVotePayload(payload, slide.id, type);
+      await dispatchVotePayload(payload, voteKey, slide.id, type);
     }
 
     async function retryLastVote() {
       if (!state.lastVotePayload) return;
-      await dispatchVotePayload(state.lastVotePayload, state.lastVotePayload.slideId, state.lastVotePayload.type);
+      const { payload, voteKey, slideId, type } = state.lastVotePayload;
+      await dispatchVotePayload(payload, voteKey, slideId, type);
     }
 
-    async function dispatchVotePayload(payload, slideId, type) {
+    async function dispatchVotePayload(payload, voteKey, slideId, type) {
       const isSingleChoice = (type === "poll" || type === "scatter");
 
       if (isSingleChoice) {
-        state.voteStatusBySlide[slideId] = "sending";
+        state.voteStatusBySlide[voteKey] = "sending";
         renderParticipantStage();
       } else {
         state.sendingMultiInput = true;
@@ -1897,8 +1963,10 @@
           return;
         }
 
+        state.votedBaseSlideIds[slideId] = true;
+
         if (isSingleChoice) {
-          state.voteStatusBySlide[slideId] = "sent";
+          state.voteStatusBySlide[voteKey] = "sent";
           renderParticipantStage();
         } else {
           state.sendingMultiInput = false;
@@ -1909,7 +1977,7 @@
         }
       } catch (e) {
         if (isSingleChoice) {
-          state.voteStatusBySlide[slideId] = "error";
+          state.voteStatusBySlide[voteKey] = "error";
           renderParticipantStage();
         } else {
           state.sendingMultiInput = false;
