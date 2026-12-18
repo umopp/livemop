@@ -19,10 +19,10 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen p-3 sm:p-6 relative">
 
   <!-- Notification flottante -->
-  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold bg-slate-900 text-white"></div>
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold bg-slate-900 text-white"></div>
 
   <!-- Modale PIN / Confirmation -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6">
       <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1">Accès Présentateur</h3>
       <p id="modal-desc" class="text-sm text-slate-500 mb-4"></p>
@@ -54,7 +54,7 @@
         Live<span class="text-indigo-600">Pulse</span> <span class="text-lg font-bold text-indigo-500 align-top">Studio</span>
       </h1>
       <p class="text-slate-500 max-w-xl mx-auto text-sm sm:text-base">
-        Créez vos questionnaires sur-mesure (sondages, nuages de points 2D, nuages de mots, Q&amp;A) et animez-les question par question en direct.
+        Créez vos questionnaires sur-mesure (sondages, nuages de points 2D, nuages de mots, Q&amp;A) et animez-les question par question en plein écran.
       </p>
     </div>
 
@@ -65,7 +65,7 @@
           <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl mb-5 shadow-md shadow-indigo-200">🎬</div>
           <h2 class="text-xl font-bold text-slate-900 mb-2">Espace Présentateur</h2>
           <p class="text-sm text-slate-500 mb-6 leading-relaxed">
-            Préparez vos questions dans l'éditeur Studio, puis lancez le mode Présentation pour faire défiler les slides et afficher les graphiques en temps réel.
+            Préparez vos questions dans l'éditeur Studio, puis lancez le mode Présentation plein écran pour faire défiler les slides en direct.
           </p>
         </div>
         <div class="space-y-2.5">
@@ -99,7 +99,11 @@
   <!-- ==================== 2. ESPACE PRÉSENTATEUR ==================== -->
   <div id="view-presenter" class="hidden max-w-6xl mx-auto space-y-4">
 
-    <header class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+    <div id="script-version-warning" class="hidden bg-amber-50 border-2 border-amber-300 text-amber-900 p-4 rounded-2xl text-xs sm:text-sm font-medium">
+      ⚠️ <strong>Attention :</strong> Votre Google Apps Script semble exécuter une ancienne version. Vérifiez que le déploiement pointe bien sur la dernière version.
+    </div>
+
+    <header id="pres-top-bar" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <button type="button" onclick="goHome()" class="text-slate-400 hover:text-slate-700 text-sm font-semibold cursor-pointer">← Accueil</button>
         <div class="h-5 w-px bg-slate-200"></div>
@@ -114,7 +118,7 @@
 
       <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
         <button type="button" id="subtab-studio" onclick="setPresenterView('studio')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs cursor-pointer">🛠️ 1. Préparer (Studio)</button>
-        <button type="button" id="subtab-live" onclick="setPresenterView('live')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">▶️ 2. Présenter (Live)</button>
+        <button type="button" id="subtab-live" onclick="launchLiveFullscreen()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">▶️ 2. Présenter (Plein écran)</button>
         <button type="button" id="subtab-history" onclick="setPresenterView('history')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">📋 3. Résultats &amp; Export</button>
       </div>
     </header>
@@ -145,7 +149,7 @@
             💾 Enregistrer le questionnaire
           </button>
           <button type="button" onclick="saveAndStartLive()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm cursor-pointer">
-            ▶️ Enregistrer &amp; Lancer le Live
+            ▶️ Enregistrer &amp; Présenter (Plein écran)
           </button>
         </div>
       </div>
@@ -159,80 +163,94 @@
       </div>
     </div>
 
-    <!-- -------- SOUS-VUE B : MODE PRÉSENTATION LIVE -------- -->
-    <div id="pres-view-live" class="hidden space-y-4">
+    <!-- -------- SOUS-VUE B : MODE PRÉSENTATION PLEIN ÉCRAN (100vw x 100vh) -------- -->
+    <div id="pres-view-live" class="hidden fixed inset-0 z-50 bg-slate-900 text-slate-900 flex flex-col overflow-hidden">
 
-      <div class="bg-indigo-600 text-white p-4 sm:px-6 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <!-- Barre supérieure compacte de projection -->
+      <div class="bg-indigo-600 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-md">
         <div class="flex items-center gap-4">
-          <div class="bg-white/15 px-4 py-2 rounded-xl backdrop-blur-xs">
-            <span class="text-[11px] uppercase tracking-wider opacity-80 block">Code pour rejoindre</span>
-            <span id="live-banner-code" class="text-2xl sm:text-3xl font-black tracking-[0.25em]">----</span>
+          <div class="bg-white text-indigo-700 px-3.5 py-1 rounded-xl flex items-center gap-2 shadow-xs">
+            <span class="text-[10px] uppercase font-extrabold tracking-wider text-slate-400">CODE</span>
+            <span id="live-banner-code" class="text-2xl font-black tracking-[0.2em]">----</span>
           </div>
-          <div class="text-xs sm:text-sm">
-            <p class="font-semibold opacity-95">Scannez le QR Code (connexion directe) ou allez sur :</p>
-            <p id="live-banner-url" class="opacity-80 text-xs break-all font-mono"></p>
+          <div class="hidden sm:block text-xs sm:text-sm">
+            <span class="opacity-85">Rejoindre sur </span>
+            <strong id="live-banner-url" class="font-mono underline"></strong>
           </div>
         </div>
+
         <div class="flex items-center gap-2">
-          <button type="button" onclick="copyJoinLink()" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs cursor-pointer">
-            🔗 Copier lien direct
-          </button>
           <button type="button" onclick="toggleLiveQR()" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 font-bold text-xs shadow-xs hover:bg-indigo-50 cursor-pointer">
-            📱 Afficher QR Code
+            📱 QR Code
+          </button>
+          <button type="button" onclick="copyJoinLink()" class="hidden md:inline-block px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs cursor-pointer">
+            🔗 Lien
+          </button>
+          <button type="button" onclick="toggleBrowserFullscreen()" id="btn-fs-toggle" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs cursor-pointer" title="Basculer le plein écran du navigateur (F11)">
+            ⛶ Plein écran
+          </button>
+          <button type="button" onclick="exitLiveMode()" class="px-3.5 py-2 rounded-xl bg-slate-900/40 hover:bg-slate-900/70 text-white font-bold text-xs cursor-pointer">
+            ✕ Quitter Live
           </button>
         </div>
       </div>
 
-      <!-- Panneau QR Code connexion directe -->
-      <div id="live-qr-modal" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center">
-        <p class="text-sm font-bold text-slate-700">Scannez pour rejoindre directement la session <span id="live-qr-code-txt" class="text-indigo-600 text-xl font-black tracking-widest"></span></p>
-        <img id="live-qr-img" src="" alt="QR Code" class="mx-auto w-56 h-56 border p-2 rounded-2xl my-3" />
-        <p id="live-qr-direct-url" class="text-xs text-slate-400 font-mono mb-2 break-all"></p>
-        <button type="button" onclick="toggleLiveQR()" class="text-xs text-slate-500 underline cursor-pointer">Refermer le QR Code</button>
+      <!-- Overlay QR Code géant au centre de l'écran -->
+      <div id="live-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full text-center">
+          <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Scannez avec votre téléphone</p>
+          <p class="text-3xl font-black text-indigo-600 tracking-[0.25em] mb-4" id="live-qr-code-txt">----</p>
+          <img id="live-qr-img" src="" alt="QR Code" class="mx-auto w-64 h-64 border-2 border-slate-100 p-2 rounded-2xl mb-4" />
+          <p id="live-qr-direct-url" class="text-xs text-slate-400 font-mono mb-5 break-all"></p>
+          <button type="button" onclick="toggleLiveQR()" class="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer">Fermer le QR Code</button>
+        </div>
       </div>
 
-      <!-- Scène principale -->
-      <div class="bg-white p-6 sm:p-10 rounded-3xl shadow-sm border border-slate-200 min-h-[440px] flex flex-col justify-between">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span id="live-slide-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Question 1/1</span>
-            <div class="flex items-center gap-3 text-xs font-semibold text-slate-500">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <strong id="live-slide-resp-count" class="text-slate-900 text-sm">0</strong> réponse(s) à cette question
-              </span>
-              <span id="live-lock-badge" class="hidden px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">🔒 Votes fermés</span>
+      <!-- Scène centrale extensible -->
+      <div class="flex-1 bg-slate-50 p-4 sm:p-8 overflow-y-auto flex flex-col">
+        <div class="max-w-6xl w-full mx-auto flex-1 bg-white p-6 sm:p-12 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+              <span id="live-slide-badge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700">Étape 1/1</span>
+              <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold text-slate-500">
+                <span class="inline-flex items-center gap-2 bg-slate-100 px-3.5 py-1.5 rounded-full">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <strong id="live-slide-resp-count" class="text-slate-900 text-base">0</strong> réponse(s)
+                </span>
+                <span id="live-lock-badge" class="hidden px-3 py-1.5 rounded-full bg-rose-100 text-rose-700 font-bold">🔒 Votes fermés</span>
+              </div>
             </div>
+
+            <h2 id="live-slide-title" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-2 leading-tight"></h2>
+            <p id="live-slide-subtitle" class="text-slate-500 text-base sm:text-lg mb-8"></p>
+
+            <!-- Zone graphique grand format -->
+            <div id="live-stage-content" class="my-auto"></div>
           </div>
+        </div>
+      </div>
 
-          <h2 id="live-slide-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2"></h2>
-          <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-base mb-8"></p>
-
-          <div id="live-stage-content" class="my-4"></div>
+      <!-- Barre de contrôle bas d'écran -->
+      <div class="bg-white border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="btn-prev-slide" onclick="changeLiveSlide(-1)" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer">
+            ◀ Précédent
+          </button>
+          <button type="button" id="btn-next-slide" onclick="changeLiveSlide(1)" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 shadow-sm cursor-pointer">
+            Question suivante ▶
+          </button>
         </div>
 
-        <!-- Télécommande de présentation -->
-        <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-prev-slide" onclick="changeLiveSlide(-1)" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer">
-              ◀ Précédent
-            </button>
-            <button type="button" id="btn-next-slide" onclick="changeLiveSlide(1)" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 shadow-xs cursor-pointer">
-              Question suivante ▶
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-toggle-results" onclick="toggleShowResults()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
-              👁️ Masquer résultats
-            </button>
-            <button type="button" id="btn-toggle-lock" onclick="toggleVotingLock()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
-              🔒 Fermer les votes
-            </button>
-            <button type="button" onclick="clearCurrentSlideResponses()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">
-              🗑️ Réinitialiser cette slide
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-toggle-results" onclick="toggleShowResults()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            👁️ Masquer résultats
+          </button>
+          <button type="button" id="btn-toggle-lock" onclick="toggleVotingLock()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            🔒 Fermer les votes
+          </button>
+          <button type="button" onclick="clearCurrentSlideResponses()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">
+            🗑️ Réinitialiser slide
+          </button>
         </div>
       </div>
     </div>
@@ -286,7 +304,7 @@
 
   <script>
     // =====================================================================
-    // CONFIGURATION GÉNÉRALE (GITHUB PAGES + APPS SCRIPT)
+    // CONFIGURATION GÉNÉRALE (VERSION 5 + GITHUB PAGES)
     // =====================================================================
     const CONFIG = {
       SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzBGO7VYtNg4SdkmlnLsPIvpXFZHRmXku4Lwta6Zl8mxgxRTfYwG_4opz_vwkz7fm3C/exec",
@@ -389,6 +407,43 @@
     }
 
     // =====================================================================
+    // PLEIN ÉCRAN NATIF DU NAVIGATEUR
+    // =====================================================================
+    function requestBrowserFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitBrowserFullscreen() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleBrowserFullscreen() {
+      if (document.fullscreenElement) {
+        exitBrowserFullscreen();
+      } else {
+        requestBrowserFullscreen();
+      }
+    }
+
+    async function launchLiveFullscreen() {
+      requestBrowserFullscreen();
+      if (state.studioDirty) {
+        await saveStudioToCloud(true);
+      }
+      setPresenterView("live");
+    }
+
+    function exitLiveMode() {
+      exitBrowserFullscreen();
+      setPresenterView("studio");
+    }
+
+    // =====================================================================
     // MODALES
     // =====================================================================
     function closeModal() {
@@ -455,9 +510,9 @@
       document.getElementById("modal-pin").focus();
 
       try {
-        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=list`);
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=list&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
-        if (json.status === "ok" && json.sessions && json.sessions.length > 0) {
+        if (json.status === "ok" && json.sessions && json.sessions.length > 0 && typeof json.sessions[0] === "object") {
           listEl.innerHTML = `<p class="text-[11px] font-bold uppercase text-slate-400 mb-1">Cliquer pour sélectionner :</p>` +
             json.sessions.map(s => `
               <button type="button" onclick="document.getElementById('modal-code-input').value='${escapeHTML(s.session)}'" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-left text-xs cursor-pointer">
@@ -469,7 +524,7 @@
           listEl.innerHTML = `<p class="text-xs text-slate-400">Aucune session enregistrée pour l'instant.</p>`;
         }
       } catch (e) {
-        listEl.innerHTML = `<p class="text-xs text-rose-500">Impossible de charger la liste (vérifiez le déploiement Apps Script).</p>`;
+        listEl.innerHTML = `<p class="text-xs text-rose-500">Impossible de charger la liste.</p>`;
       }
 
       document.getElementById("modal-confirm-btn").onclick = async () => {
@@ -488,7 +543,7 @@
         err.classList.add("hidden");
         showToast("Chargement de la session...");
         try {
-          const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(code)}`);
+          const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: "no-store" });
           const json = await res.json();
           if (json.status === "not_found") {
             err.textContent = "Aucune session trouvée avec ce code.";
@@ -531,6 +586,7 @@
     // =====================================================================
     function goHome() {
       clearInterval(syncTimer);
+      exitBrowserFullscreen();
       state.role = null;
       if (window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -551,7 +607,7 @@
       document.getElementById("live-qr-code-txt").textContent = state.sessionCode;
       document.getElementById("live-banner-url").textContent = CONFIG.SITE_URL;
       document.getElementById("live-qr-direct-url").textContent = directUrl;
-      document.getElementById("live-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(directUrl)}`;
+      document.getElementById("live-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(directUrl)}`;
 
       document.getElementById("studio-session-title").value = state.sessionTitle;
       document.getElementById("pres-header-title").textContent = state.sessionTitle;
@@ -573,9 +629,11 @@
       ["studio", "live", "history"].forEach(v => {
         document.getElementById(`pres-view-${v}`).classList.toggle("hidden", v !== view);
         const btn = document.getElementById(`subtab-${v}`);
-        btn.className = v === view
-          ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs cursor-pointer"
-          : "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+        if (btn) {
+          btn.className = v === view
+            ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs cursor-pointer"
+            : "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+        }
       });
 
       clearInterval(syncTimer);
@@ -584,7 +642,7 @@
       } else if (view === "live") {
         renderLiveStage();
         fetchPresenterData();
-        syncTimer = setInterval(fetchPresenterData, 3500);
+        syncTimer = setInterval(fetchPresenterData, 3000);
       } else if (view === "history") {
         fetchPresenterData();
         renderHistoryTable();
@@ -619,9 +677,9 @@
               <div class="text-xs font-semibold text-slate-800 truncate">${escapeHTML(s.question || "Sans titre")}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-              <button type="button" onclick="moveSlide(${idx}, -1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer" title="Monter">↑</button>
-              <button type="button" onclick="moveSlide(${idx}, 1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer" title="Descendre">↓</button>
-              <button type="button" onclick="deleteSlide(${idx})" class="px-1.5 py-0.5 text-xs rounded hover:bg-rose-100 text-rose-600 cursor-pointer" title="Supprimer">✕</button>
+              <button type="button" onclick="moveSlide(${idx}, -1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer">↑</button>
+              <button type="button" onclick="moveSlide(${idx}, 1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer">↓</button>
+              <button type="button" onclick="deleteSlide(${idx})" class="px-1.5 py-0.5 text-xs rounded hover:bg-rose-100 text-rose-600 cursor-pointer">✕</button>
             </div>
           </div>
         `;
@@ -694,10 +752,7 @@
     function renderStudioSlideEditor() {
       const container = document.getElementById("studio-editor-body");
       const slide = state.slides[state.selectedStudioIndex];
-      if (!slide) {
-        container.innerHTML = `<p class="text-sm text-slate-400">Sélectionnez une étape à gauche.</p>`;
-        return;
-      }
+      if (!slide) return;
 
       let specificHTML = "";
 
@@ -832,7 +887,7 @@
       if (btn) btn.textContent = "⏳ Enregistrement...";
       try {
         if (state.currentIndex >= state.slides.length) state.currentIndex = 0;
-        await fetch(CONFIG.SCRIPT_URL, {
+        const res = await fetch(CONFIG.SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
@@ -845,23 +900,31 @@
             showResults: state.showResults
           })
         });
-        state.studioDirty = false;
-        document.getElementById("studio-dirty-badge").classList.add("hidden");
-        if (!silent) showToast("Questionnaire enregistré dans Google Sheets !");
+        const json = await res.json();
+        if (json.status === "saved") {
+          document.getElementById("script-version-warning").classList.remove("hidden");
+          showToast("⚠️ Vérifiez la version déployée d'Apps Script !");
+        } else {
+          document.getElementById("script-version-warning").classList.add("hidden");
+          state.studioDirty = false;
+          document.getElementById("studio-dirty-badge").classList.add("hidden");
+          if (!silent) showToast("Questionnaire enregistré !");
+        }
       } catch (e) {
-        showToast("Erreur lors de la sauvegarde (vérifiez Apps Script).");
+        showToast("Erreur lors de la sauvegarde.");
       } finally {
         if (btn) btn.textContent = "💾 Enregistrer le questionnaire";
       }
     }
 
     async function saveAndStartLive() {
+      requestBrowserFullscreen();
       await saveStudioToCloud(true);
       setPresenterView("live");
     }
 
     // =====================================================================
-    // MODE PRÉSENTATION LIVE
+    // MODE PRÉSENTATION PLEIN ÉCRAN
     // =====================================================================
     function toggleLiveQR() {
       document.getElementById("live-qr-modal").classList.toggle("hidden");
@@ -914,9 +977,9 @@
       if (!slide) return;
       openConfirmModal(
         "Réinitialiser cette question ?",
-        "Les réponses reçues pour cette slide seront effacées (les autres questions sont conservées).",
+        "Les réponses reçues pour cette slide seront effacées.",
         async () => {
-          showToast("Suppression des réponses de la slide...");
+          showToast("Suppression en cours...");
           await fetch(CONFIG.SCRIPT_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -931,9 +994,14 @@
     async function fetchPresenterData() {
       if (!state.sessionCode) return;
       try {
-        const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(state.sessionCode)}`);
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(state.sessionCode)}&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
+        if (json.activeTab !== undefined && json.slides === undefined) {
+          document.getElementById("script-version-warning").classList.remove("hidden");
+          return;
+        }
         if (json.status === "ok") {
+          document.getElementById("script-version-warning").classList.add("hidden");
           state.responses = json.responses || [];
           if (state.presenterView === "live") renderLiveStage();
           if (state.presenterView === "history") renderHistoryTable();
@@ -964,9 +1032,9 @@
 
       if (slide.type === "welcome") {
         stage.innerHTML = `
-          <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-            <p class="text-lg font-bold text-indigo-600 mb-1">Prêts à démarrer ?</p>
-            <p class="text-sm text-slate-500">Cliquez sur <strong>📱 Afficher QR Code</strong> pour que les participants rejoignent en 1 scan, puis sur <strong>Question suivante ▶</strong>.</p>
+          <div class="p-10 rounded-3xl bg-slate-50 border border-slate-200 text-center">
+            <p class="text-2xl font-extrabold text-indigo-600 mb-2">Prêts à participer ?</p>
+            <p class="text-base text-slate-500">Cliquez sur <strong>📱 QR Code</strong> en haut à droite pour afficher le code de connexion, puis passez à la <strong>Question suivante ▶</strong>.</p>
           </div>
         `;
         return;
@@ -974,9 +1042,9 @@
 
       if (!state.showResults) {
         stage.innerHTML = `
-          <div class="p-12 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-center">
-            <p class="text-xl font-bold text-slate-700 mb-2">🙈 Résultats masqués temporairement</p>
-            <p class="text-sm text-slate-500"><strong>${slideResps.length}</strong> réponse(s) reçue(s) en coulisses. Cliquez sur <strong>👁️ Révéler résultats</strong> pour afficher le graphique.</p>
+          <div class="p-14 rounded-3xl bg-slate-50 border-2 border-dashed border-slate-300 text-center">
+            <p class="text-2xl font-bold text-slate-700 mb-2">🙈 Résultats masqués temporairement</p>
+            <p class="text-base text-slate-500"><strong>${slideResps.length}</strong> réponse(s) reçue(s). Cliquez sur <strong>👁️ Révéler résultats</strong> en bas pour afficher le graphique.</p>
           </div>
         `;
         return;
@@ -985,17 +1053,17 @@
       if (slide.type === "poll") {
         const totalVotes = slideResps.length;
         const colors = ["bg-indigo-600", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-sky-500", "bg-violet-600"];
-        stage.innerHTML = `<div class="space-y-4">` + (slide.options || []).map((opt, i) => {
+        stage.innerHTML = `<div class="space-y-5">` + (slide.options || []).map((opt, i) => {
           const count = slideResps.filter(r => String(r.v1) === String(opt)).length;
           const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
           return `
             <div>
-              <div class="flex justify-between items-baseline mb-1.5">
-                <span class="font-bold text-slate-800 text-base">${escapeHTML(opt)}</span>
-                <span class="text-sm font-extrabold text-slate-700">${count} vote(s) <span class="text-indigo-600">(${pct}%)</span></span>
+              <div class="flex justify-between items-baseline mb-2">
+                <span class="font-bold text-slate-800 text-lg sm:text-xl">${escapeHTML(opt)}</span>
+                <span class="text-base sm:text-lg font-extrabold text-slate-700">${count} vote(s) <span class="text-indigo-600">(${pct}%)</span></span>
               </div>
-              <div class="w-full bg-slate-100 rounded-2xl h-6 overflow-hidden p-1">
-                <div class="${colors[i % colors.length]} h-4 rounded-xl bar-fill" style="width: ${pct}%"></div>
+              <div class="w-full bg-slate-100 rounded-2xl h-8 overflow-hidden p-1">
+                <div class="${colors[i % colors.length]} h-6 rounded-xl bar-fill" style="width: ${pct}%"></div>
               </div>
             </div>
           `;
@@ -1014,13 +1082,13 @@
         if (slideResps.length > 0) {
           const avgX = Math.round(sumX / slideResps.length);
           const avgY = Math.round(sumY / slideResps.length);
-          dots += `<div title="Moyenne du groupe (${avgX}%, ${avgY}%)" class="absolute w-7 h-7 bg-rose-600 border-2 border-white rounded-full shadow-lg z-10 animate-pulse" style="left:${avgX}%; bottom:${avgY}%; transform:translate(-50%, 50%)"></div>`;
-          avgBadge = `<span class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1 rounded-full">🎯 Barycentre (Moyenne) : X=${avgX}% / Y=${avgY}%</span>`;
+          dots += `<div title="Moyenne (${avgX}%, ${avgY}%)" class="absolute w-7 h-7 bg-rose-600 border-2 border-white rounded-full shadow-lg z-10 animate-pulse" style="left:${avgX}%; bottom:${avgY}%; transform:translate(-50%, 50%)"></div>`;
+          avgBadge = `<span class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1 rounded-full">🎯 Moyenne du groupe : X=${avgX}% / Y=${avgY}%</span>`;
         }
 
         stage.innerHTML = `
           <div class="text-center mb-3">${avgBadge}</div>
-          <div class="relative w-full max-w-lg mx-auto aspect-square bg-slate-50 border-2 border-slate-300 rounded-2xl scatter-grid">
+          <div class="relative w-full max-w-md mx-auto aspect-square bg-slate-50 border-2 border-slate-300 rounded-2xl scatter-grid">
             <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-400/60"></div>
             <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-400/60"></div>
             <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-extrabold bg-white/95 px-2.5 py-1 rounded-lg shadow-2xs">${escapeHTML(slide.yTop || 'Haut')}</span>
@@ -1041,11 +1109,11 @@
         const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
         const colors = ["text-indigo-600", "text-emerald-600", "text-amber-600", "text-rose-600", "text-sky-600", "text-violet-600"];
         stage.innerHTML = entries.length === 0
-          ? `<div class="p-12 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400">En attente des premiers mots des participants...</div>`
-          : `<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 min-h-[240px] p-6 rounded-2xl bg-slate-50 border border-slate-200">` +
+          ? `<div class="p-14 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400 text-lg">En attente des premiers mots des participants...</div>`
+          : `<div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 min-h-[280px] p-8 rounded-2xl bg-slate-50 border border-slate-200">` +
               entries.map(([word, count], i) => {
-                const size = Math.min(54, 18 + count * 7);
-                return `<span class="font-extrabold ${colors[i % colors.length]} transition-all" style="font-size:${size}px">${escapeHTML(word)} <sup class="text-xs opacity-60">${count}</sup></span>`;
+                const size = Math.min(64, 22 + count * 8);
+                return `<span class="font-extrabold ${colors[i % colors.length]} transition-all" style="font-size:${size}px">${escapeHTML(word)} <sup class="text-sm opacity-60">${count}</sup></span>`;
               }).join("") +
             `</div>`;
       }
@@ -1053,12 +1121,12 @@
       else if (slide.type === "qa") {
         const list = [...slideResps].reverse();
         stage.innerHTML = list.length === 0
-          ? `<div class="p-12 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400">Aucune question posée pour l'instant...</div>`
-          : `<div class="grid sm:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">` +
+          ? `<div class="p-14 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400 text-lg">Aucune question posée pour l'instant...</div>`
+          : `<div class="grid sm:grid-cols-2 gap-4 max-h-[420px] overflow-y-auto pr-1">` +
               list.map(r => `
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <p class="font-semibold text-slate-800 text-sm leading-snug">${escapeHTML(r.v1)}</p>
-                  <p class="text-[11px] text-slate-400 mt-2 font-medium">— ${escapeHTML(r.auteur || 'Anonyme')}</p>
+                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p class="font-semibold text-slate-800 text-base leading-snug">${escapeHTML(r.v1)}</p>
+                  <p class="text-xs text-slate-400 mt-2 font-medium">— ${escapeHTML(r.auteur || 'Anonyme')}</p>
                 </div>
               `).join("") +
             `</div>`;
@@ -1098,7 +1166,7 @@
     function clearAllSessionResponses() {
       openConfirmModal(
         "Vider toutes les réponses ?",
-        `Toutes les réponses de la session ${state.sessionCode} seront effacées (vos questions Studio sont conservées).`,
+        `Toutes les réponses de la session ${state.sessionCode} seront effacées.`,
         async () => {
           await fetch(CONFIG.SCRIPT_URL, {
             method: "POST",
@@ -1138,7 +1206,7 @@
     }
 
     // =====================================================================
-    // ESPACE PARTICIPANT + CONNEXION DIRECTE PAR QR CODE (?join=CODE)
+    // ESPACE PARTICIPANT (AVEC ANTI-CACHE MOBILE)
     // =====================================================================
     async function joinParticipant(forcedCode) {
       const code = (forcedCode || document.getElementById("join-code-input").value || "").trim().toUpperCase();
@@ -1150,12 +1218,18 @@
 
       showToast("Connexion à la session " + code + "...");
       try {
-        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(code)}`);
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
-        if (json.status === "not_found") {
-          showToast("Code session introuvable. Vérifiez que le présentateur a créé la session.");
+
+        if (json.activeTab !== undefined && json.currentSlide === undefined) {
+          showToast("⚠️ Le présentateur doit mettre à jour le déploiement Apps Script.");
           return;
         }
+        if (json.status === "not_found") {
+          showToast("Session " + code + " introuvable. Créez et enregistrez d'abord la session côté Présentateur.");
+          return;
+        }
+
         state.role = "participant";
         state.sessionCode = code;
         state.participantName = name;
@@ -1167,16 +1241,16 @@
 
         applyParticipantState(json);
         clearInterval(syncTimer);
-        syncTimer = setInterval(pollParticipantState, 2800);
+        syncTimer = setInterval(pollParticipantState, 2200);
       } catch (e) {
-        showToast("Erreur de connexion au script Google.");
+        showToast("Erreur de connexion au script Google (vérifiez l'accès public Tout le monde).");
       }
     }
 
     async function pollParticipantState() {
       if (state.role !== "participant" || !state.sessionCode) return;
       try {
-        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(state.sessionCode)}`);
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(state.sessionCode)}&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
         if (json.status === "ok") applyParticipantState(json);
       } catch (e) { console.error(e); }
@@ -1187,10 +1261,10 @@
       document.getElementById("part-step-badge").textContent = `Étape ${(json.currentIndex || 0) + 1}/${json.totalSlides || 1}`;
 
       const newSlide = json.currentSlide;
-      const prevId = state.participantSlide ? state.participantSlide.id : null;
-      const prevLock = state.votingOpen;
+      const newSig = JSON.stringify(newSlide) + "_" + String(json.votingOpen);
+      const prevSig = JSON.stringify(state.participantSlide) + "_" + String(state.votingOpen);
 
-      if (!newSlide || newSlide.id !== prevId || json.votingOpen !== prevLock) {
+      if (newSig !== prevSig) {
         state.participantSlide = newSlide;
         state.votingOpen = json.votingOpen;
         state.tempScatterPoint = null;
@@ -1366,7 +1440,6 @@
       }
     }
 
-    // Raccourcis clavier flèches et validation Entrée
     document.addEventListener("keydown", e => {
       if (state.role === "presenter" && state.presenterView === "live") {
         if (e.key === "ArrowRight") changeLiveSlide(1);
@@ -1380,7 +1453,6 @@
       if (e.key === "Enter") joinParticipant();
     });
 
-    // Détection automatique du paramètre ?join=CODE au scan du QR Code
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
       const autoJoin = params.get("join");
