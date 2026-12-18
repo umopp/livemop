@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>U LivePulse — Plateforme Interactive Coopérative U</title>
-  <!-- Préconnexion réseau pour accélérer les requêtes Google Apps Script -->
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,26 +85,18 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-  <!-- Définition SVG réutilisable du Logo Officiel Circulaire U -->
+  <!-- Logo Vectoriel Circulaire Coopérative U -->
   <svg class="hidden" aria-hidden="true">
     <symbol id="u-official-logo" viewBox="0 0 200 200">
-      <!-- Fond blanc circulaire -->
       <circle cx="100" cy="100" r="95" fill="#FFFFFF" />
-      <!-- Arc extérieur gauche Bleu Clair (#4EC3E0) -->
       <path d="M 100 5 A 95 95 0 0 0 100 195 A 88 95 0 0 1 100 5 Z" fill="#4EC3E0" />
-      <!-- Arc extérieur droit Vert d'eau (#4AB99F) -->
       <path d="M 100 5 A 95 95 0 0 1 100 195 A 88 95 0 0 0 100 5 Z" fill="#4AB99F" />
-      <!-- Anneau complet Bleu Canard Coopérative U (#007B8F) légèrement décentré pour laisser apparaître les croissants gauche/droite -->
       <path fill-rule="evenodd" clip-rule="evenodd"
         d="M 100 8 A 92 92 0 1 0 100 192 A 92 92 0 1 0 100 8 Z M 100 20 A 80 80 0 1 1 100 180 A 80 80 0 1 1 100 20 Z"
         fill="#007B8F" opacity="0.92" />
-      <!-- Croissant extérieur gauche Cyan vif -->
       <path d="M 100 4 C 44 4 3 47 3 100 C 3 153 44 196 100 196 C 52 191 13 150 13 100 C 13 50 52 9 100 4 Z" fill="#4EC3E0" />
-      <!-- Croissant extérieur droit Menthe -->
       <path d="M 100 4 C 156 4 197 47 197 100 C 197 153 156 196 100 196 C 148 191 187 150 187 100 C 187 50 148 9 100 4 Z" fill="#4AB99F" />
-      <!-- Centre blanc pur -->
       <circle cx="100" cy="100" r="79" fill="#FFFFFF" />
-      <!-- Le U Rouge emblématique (#E30613) avec épaulements internes arrondis -->
       <path d="M 48 56 H 76 C 82.5 56 86 59.5 86 66 V 107 C 86 116.5 91.5 121.5 100 121.5 C 108.5 121.5 114 116.5 114 107 V 66 C 114 59.5 117.5 56 124 56 H 152 V 106 C 152 136.5 132.5 153 100 153 C 67.5 153 48 136.5 48 106 V 56 Z" fill="#E30613" />
     </symbol>
   </svg>
@@ -174,7 +165,7 @@
           </div>
           <h2 class="text-2xl font-extrabold text-u-navy mb-2">Rejoindre une session</h2>
           <p class="text-sm text-slate-500 mb-6 leading-relaxed">
-            Saisissez le code à 4 caractères projeté à l'écran (ou scannez directement le QR Code avec votre appareil photo).
+            Saisissez le code à 4 caractères affiché sur l'écran de l'animateur pour participer en direct.
           </p>
 
           <div class="space-y-3 mb-5">
@@ -199,7 +190,7 @@
           </div>
           <h2 class="text-2xl font-extrabold text-u-navy mb-2">Piloter une présentation</h2>
           <p class="text-sm text-slate-500 mb-6 leading-relaxed">
-            Configurez vos questions dans le Studio sur-mesure, projetez en plein écran 16:9 et analysez les résultats instantanément.
+            Configurez vos questions dans le Studio avec aperçu en direct, projetez en plein écran 16:9 et affichez le bilan final.
           </p>
         </div>
 
@@ -240,8 +231,8 @@
         <button type="button" id="subtab-studio" onclick="setPresenterView('studio')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-u-navy shadow-xs cursor-pointer transition">
           🛠️ 1. Studio Questions
         </button>
-        <button type="button" id="subtab-live" onclick="launchLiveFullscreen()" class="px-4 py-2 rounded-xl text-xs font-extrabold text-u-tealDark hover:bg-white/60 cursor-pointer transition">
-          ▶️ 2. Lancer Plein Écran
+        <button type="button" id="subtab-live" onclick="launchLiveFullscreen(true)" class="px-4 py-2 rounded-xl text-xs font-extrabold text-u-tealDark hover:bg-white/60 cursor-pointer transition">
+          ▶️ 2. Lancer Plein Écran (Début)
         </button>
         <button type="button" id="subtab-history" onclick="setPresenterView('history')" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-white/60 cursor-pointer transition">
           📊 3. Historique &amp; CSV
@@ -254,11 +245,20 @@
       <div class="lg:col-span-4 u-card p-5 rounded-3xl flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-extrabold text-sm text-u-navy">Scénario (<span id="studio-count">0</span> slides)</h3>
+            <h3 class="font-extrabold text-sm text-u-navy">Scénario (<span id="studio-count">0</span> slides + Récap)</h3>
             <span id="studio-dirty-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-u-redLight text-u-red">À enregistrer</span>
           </div>
 
-          <div id="studio-slides-list" class="space-y-2 max-h-[410px] overflow-y-auto pr-1 mb-5"></div>
+          <div id="studio-slides-list" class="space-y-2 max-h-[390px] overflow-y-auto pr-1 mb-3"></div>
+
+          <!-- Indication visuelle du Récapitulatif automatique en fin de parcours -->
+          <div class="p-3 rounded-2xl border border-dashed border-u-teal/40 bg-u-tealLight/30 mb-5 flex items-center gap-2.5">
+            <span class="text-base">🏆</span>
+            <div class="text-xs">
+              <div class="font-extrabold text-u-tealDark">Slide Finale : Récapitulatif</div>
+              <div class="text-[11px] text-slate-500">Générée automatiquement à la fin</div>
+            </div>
+          </div>
 
           <p class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">Ajouter une slide</p>
           <div class="grid grid-cols-2 gap-2">
@@ -275,7 +275,7 @@
             💾 Enregistrer les modifications
           </button>
           <button type="button" onclick="saveAndStartLive()" class="w-full py-3.5 px-4 rounded-xl bg-u-teal hover:bg-u-tealDark text-white font-extrabold text-sm shadow-md shadow-u-teal/20 cursor-pointer transition">
-            ▶️ Enregistrer &amp; Présenter en Direct
+            ▶️ Enregistrer &amp; Présenter dès le début
           </button>
         </div>
       </div>
@@ -307,6 +307,9 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <button type="button" onclick="restartLiveFromBeginning()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs cursor-pointer transition" title="Revenir à l'étape 1">
+            ⏮ Début
+          </button>
           <button type="button" onclick="toggleLiveQR()" class="px-4 py-2 rounded-xl bg-white text-u-navy font-extrabold text-xs shadow-sm hover:bg-slate-100 cursor-pointer transition flex items-center gap-1.5">
             <span>📱</span><span>QR Code Géant</span>
           </button>
@@ -332,7 +335,7 @@
           <img id="live-qr-img" src="" alt="QR Code" class="mx-auto w-64 h-64 border-2 border-slate-100 p-2 rounded-2xl mb-4 shadow-xs" />
           <p id="live-qr-direct-url" class="text-xs text-slate-400 font-mono mb-6 break-all"></p>
           <button type="button" onclick="toggleLiveQR()" class="w-full py-3.5 rounded-2xl bg-u-navy hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer transition">
-            Refermer et afficher la question
+            Refermer et afficher la présentation
           </button>
         </div>
       </div>
@@ -345,7 +348,7 @@
               <span id="live-slide-badge" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-u-tealLight text-u-tealDark">
                 Question 1/1
               </span>
-              <div class="flex items-center gap-3">
+              <div id="live-counter-wrap" class="flex items-center gap-3">
                 <span class="inline-flex items-center gap-2 bg-slate-100 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-u-navy">
                   <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
                   <strong id="live-slide-resp-count" class="text-base font-black text-u-tealDark">0</strong> réponse(s) en direct
@@ -357,7 +360,7 @@
             </div>
 
             <h2 id="live-slide-title" class="text-2xl sm:text-4xl font-extrabold text-u-navy mb-2 leading-tight"></h2>
-            <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-lg mb-8 font-medium"></p>
+            <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-lg mb-6 font-medium"></p>
 
             <div id="live-stage-content" class="flex-1 flex flex-col justify-center"></div>
           </div>
@@ -375,7 +378,7 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div id="live-slide-actions" class="flex flex-wrap items-center gap-2">
           <button type="button" id="btn-toggle-results" onclick="toggleShowResults()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-u-navy cursor-pointer transition">
             👁️ Masquer résultats
           </button>
@@ -384,6 +387,12 @@
           </button>
           <button type="button" onclick="clearCurrentSlideResponses()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-u-redLight hover:bg-red-200 text-u-red cursor-pointer transition">
             🗑️ Effacer slide
+          </button>
+        </div>
+
+        <div id="live-recap-actions" class="hidden flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-u-navy hover:bg-slate-800 text-white cursor-pointer transition">
+            📥 Exporter tout en CSV (Excel)
           </button>
         </div>
       </div>
@@ -465,18 +474,17 @@
       slides: [],
       selectedStudioIndex: 0,
       studioDirty: false,
-      currentIndex: 0,
+      currentIndex: 0, // de 0 à slides.length (slides.length = Écran Récapitulatif Final)
       votingOpen: true,
       showResults: true,
       responses: [],
-      // Versions RAM pour éviter tout téléchargement inutile
       serverSessionVer: "",
       serverRespVer: "",
-      // État participant & suivi d'envoi en direct
       participantSlide: null,
-      voteStatusBySlide: {}, // 'sending' | 'sent' | 'error'
+      participantIsRecap: false,
+      voteStatusBySlide: {},
       lastVotePayload: null,
-      sendingMultiInput: false, // Pour nuage de mots / Q&A
+      sendingMultiInput: false,
       multiInputFeedback: "",
       tempScatterPoint: null
     };
@@ -502,7 +510,6 @@
       loop();
     }
 
-    // Relance immédiate dès que l'utilisateur déverrouille son téléphone
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && pollingActive) {
         if (state.role === "participant") pollParticipantState();
@@ -515,13 +522,14 @@
       return `${base}?join=${encodeURIComponent(code)}`;
     }
 
+    // Plus aucune mention de "Scannez le QR code" dans le sous-titre envoyé aux participants déjà connectés
     function getDefaultSlides() {
       return [
         {
           id: "s_" + Date.now() + "_1",
           type: "welcome",
           question: "Bienvenue à notre session interactive !",
-          subtitle: "Scannez le QR Code affiché à l'écran pour participer en direct depuis votre smartphone."
+          subtitle: "Installez-vous confortablement, la première question va démarrer dans un instant."
         },
         {
           id: "s_" + Date.now() + "_2",
@@ -559,6 +567,15 @@
       return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
+    // Nettoie sur mobile toute ancienne phrase demandant de scanner un QR code alors que l'utilisateur l'a déjà scanné
+    function cleanWelcomeSubtitleForMobile(sub) {
+      const txt = String(sub || "").trim();
+      if (!txt || /qr\s*code|scannez/i.test(txt)) {
+        return "Vous êtes bien connecté(e) à la session ! La présentation va démarrer automatiquement sur votre écran.";
+      }
+      return txt;
+    }
+
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.innerHTML = `<span class="w-2 h-2 rounded-full bg-u-cyan shrink-0"></span><span>${escapeHTML(msg)}</span>`;
@@ -580,12 +597,13 @@
         poll: "📊 Sondage QCM",
         scatter: "📍 Nuage de points 2D",
         wordcloud: "☁️ Nuage de mots",
-        qa: "💬 Questions Q&A"
+        qa: "💬 Questions Q&A",
+        recap: "🏆 Récapitulatif Final"
       }[type] || type;
     }
 
     // =====================================================================
-    // PLEIN ÉCRAN
+    // PLEIN ÉCRAN & REPRISE SYSTÉMATIQUE AU DÉBUT (ÉTAPE 1)
     // =====================================================================
     function requestBrowserFullscreen() {
       const el = document.documentElement;
@@ -604,10 +622,27 @@
       document.fullscreenElement ? exitBrowserFullscreen() : requestBrowserFullscreen();
     }
 
-    async function launchLiveFullscreen() {
+    // Quand on lance ou reprend une présentation/partage d'écran, on repart toujours de l'étape 1 (index 0)
+    async function launchLiveFullscreen(resetToStart = true) {
       requestBrowserFullscreen();
-      if (state.studioDirty) await saveStudioToCloud(true);
+      if (resetToStart) {
+        state.currentIndex = 0;
+        state.votingOpen = true;
+      }
+      if (state.studioDirty) {
+        await saveStudioToCloud(true);
+      } else if (resetToStart) {
+        pushLiveStateInstant();
+      }
       setPresenterView("live");
+    }
+
+    function restartLiveFromBeginning() {
+      state.currentIndex = 0;
+      state.votingOpen = true;
+      renderLiveStage();
+      pushLiveStateInstant();
+      showToast("Présentation reprise au début (Étape 1).");
     }
 
     function exitLiveMode() {
@@ -665,7 +700,7 @@
 
     async function openExistingSessionModal() {
       document.getElementById("modal-title").textContent = "Rouvrir une session existante";
-      document.getElementById("modal-desc").textContent = "Entrez votre code PIN et sélectionnez une session.";
+      document.getElementById("modal-desc").textContent = "Entrez votre code PIN et sélectionnez une session (elle reprendra au début lors de la projection).";
       document.getElementById("modal-fields").classList.remove("hidden");
       document.getElementById("modal-pin").classList.remove("hidden");
       document.getElementById("modal-title-input").classList.add("hidden");
@@ -726,12 +761,14 @@
           state.sessionTitle = json.title || "Session Coopérative U";
           state.slides = (json.slides && json.slides.length > 0) ? json.slides : getDefaultSlides();
           state.selectedStudioIndex = 0;
-          state.currentIndex = Number(json.currentIndex || 0);
-          state.votingOpen = json.votingOpen !== false;
+          // Remise automatique au début (index 0) lorsqu'on rouvre une session
+          state.currentIndex = 0;
+          state.votingOpen = true;
           state.showResults = json.showResults !== false;
           state.responses = json.responses || [];
           state.serverRespVer = "";
           enterPresenterSpace("studio");
+          pushLiveStateInstant();
         } catch (e) {
           err.textContent = "Erreur réseau.";
           err.classList.remove("hidden");
@@ -813,7 +850,6 @@
         renderStudio();
       } else if (view === "live") {
         renderLiveStage();
-        // Cadence Turbo 550ms côté Présentateur (20 octets si "same")
         startSmartPolling(fetchPresenterFastResponses, 550);
       } else if (view === "history") {
         state.serverRespVer = "";
@@ -822,7 +858,7 @@
     }
 
     // =====================================================================
-    // STUDIO ÉDITEUR
+    // STUDIO ÉDITEUR + APERÇU EN DIRECT DU NUAGE DE POINTS 2D
     // =====================================================================
     function markStudioDirty() {
       state.studioDirty = true;
@@ -883,8 +919,8 @@
         s.question = "Questions & Échanges";
         s.subtitle = "Posez vos questions en direct";
       } else {
-        s.question = "Point d'étape";
-        s.subtitle = "Suivez la présentation à l'écran";
+        s.question = "Bienvenue à tous !";
+        s.subtitle = "La présentation va démarrer dans un instant.";
       }
       state.slides.push(s);
       state.selectedStudioIndex = state.slides.length - 1;
@@ -932,23 +968,56 @@
           </div>
         `;
       } else if (slide.type === "scatter") {
+        // Configuration des 4 axes + Aperçu visuel interactif en exemple côte à côte
         specificHTML = `
-          <div class="mt-6 grid sm:grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Gauche (X = 0%)</label>
-              <input type="text" value="${escapeHTML(slide.xLeft || '')}" oninput="updateSlideField('xLeft', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+          <div class="mt-6 grid md:grid-cols-12 gap-6 items-center bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200/80">
+            <div class="md:col-span-6 space-y-3">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-u-tealDark">Configuration des 4 pôles</p>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">← Axe Gauche (X = 0%)</label>
+                <input type="text" value="${escapeHTML(slide.xLeft || '')}" oninput="updateSlideField('xLeft', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-u-teal" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">→ Axe Droite (X = 100%)</label>
+                <input type="text" value="${escapeHTML(slide.xRight || '')}" oninput="updateSlideField('xRight', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-u-teal" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">↑ Axe Haut (Y = 100%)</label>
+                <input type="text" value="${escapeHTML(slide.yTop || '')}" oninput="updateSlideField('yTop', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-u-teal" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">↓ Axe Bas (Y = 0%)</label>
+                <input type="text" value="${escapeHTML(slide.yBottom || '')}" oninput="updateSlideField('yBottom', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-u-teal" />
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Droite (X = 100%)</label>
-              <input type="text" value="${escapeHTML(slide.xRight || '')}" oninput="updateSlideField('xRight', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Haut (Y = 100%)</label>
-              <input type="text" value="${escapeHTML(slide.yTop || '')}" oninput="updateSlideField('yTop', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Bas (Y = 0%)</label>
-              <input type="text" value="${escapeHTML(slide.yBottom || '')}" oninput="updateSlideField('yBottom', this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+
+            <!-- Aperçu visuel en exemple du Nuage de points -->
+            <div class="md:col-span-6 flex flex-col items-center">
+              <div class="flex items-center justify-between w-full max-w-[250px] mb-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Aperçu exemple</span>
+                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold text-u-red bg-u-redLight px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-u-red"></span> Moyenne
+                </span>
+              </div>
+              <div class="relative w-full max-w-[250px] aspect-square border-2 border-u-teal/35 rounded-2xl scatter-grid shadow-inner bg-white">
+                <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-u-teal/30"></div>
+                <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-u-teal/30"></div>
+                <!-- Libellés mis à jour en temps réel -->
+                <span id="preview-yTop" class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[120px] truncate">${escapeHTML(slide.yTop || 'Haut')}</span>
+                <span id="preview-yBottom" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[120px] truncate">${escapeHTML(slide.yBottom || 'Bas')}</span>
+                <span id="preview-xLeft" class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[85px] truncate">${escapeHTML(slide.xLeft || 'Gauche')}</span>
+                <span id="preview-xRight" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold bg-white text-u-navy px-2 py-0.5 rounded-full shadow-2xs border border-slate-100 max-w-[85px] truncate">${escapeHTML(slide.xRight || 'Droite')}</span>
+
+                <!-- Points d'exemple -->
+                <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:68%; bottom:74%; transform:translate(-50%,50%)"></div>
+                <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:76%; bottom:64%; transform:translate(-50%,50%)"></div>
+                <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:58%; bottom:80%; transform:translate(-50%,50%)"></div>
+                <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:36%; bottom:44%; transform:translate(-50%,50%)"></div>
+                <div class="absolute w-3 h-3 bg-u-teal border border-white rounded-full shadow-xs opacity-85" style="left:72%; bottom:52%; transform:translate(-50%,50%)"></div>
+                <!-- Barycentre rouge d'exemple -->
+                <div title="Exemple de point moyen" class="absolute w-5 h-5 bg-u-red border-2 border-white rounded-full shadow-md z-10" style="left:62%; bottom:63%; transform:translate(-50%,50%)"></div>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-2 text-center">Rendu réel vu par vous et les participants</p>
             </div>
           </div>
         `;
@@ -968,11 +1037,11 @@
 
         <div class="space-y-4">
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Question projetée</label>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Question ou titre projeté</label>
             <input type="text" value="${escapeHTML(slide.question)}" oninput="updateSlideField('question', this.value)" class="w-full px-4 py-3 rounded-xl border border-slate-200 font-bold text-u-navy focus:outline-none focus:ring-2 focus:ring-u-teal" />
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Sous-titre / Consigne participant</label>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">${slide.type === 'welcome' ? 'Message d\'accueil affiché sur le smartphone du participant connecté' : 'Sous-titre / Consigne participant'}</label>
             <input type="text" value="${escapeHTML(slide.subtitle || '')}" oninput="updateSlideField('subtitle', this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-u-teal" />
           </div>
         </div>
@@ -992,6 +1061,11 @@
           if (t) t.textContent = val || "Sans titre";
         }
       }
+      // Mise à jour instantanée des libellés dans l'aperçu exemple du Nuage 2D sans perdre le focus clavier
+      if (["xLeft", "xRight", "yTop", "yBottom"].includes(field)) {
+        const prevEl = document.getElementById("preview-" + field);
+        if (prevEl) prevEl.textContent = val || field;
+      }
     }
 
     function changeSlideType(newType) {
@@ -1000,8 +1074,8 @@
       s.type = newType;
       if (newType === "poll" && (!s.options || !s.options.length)) s.options = ["Choix 1", "Choix 2"];
       if (newType === "scatter") {
-        s.xLeft = s.xLeft || "Gauche"; s.xRight = s.xRight || "Droite";
-        s.yTop = s.yTop || "Haut"; s.yBottom = s.yBottom || "Bas";
+        s.xLeft = s.xLeft || "Complexe"; s.xRight = s.xRight || "Simple";
+        s.yTop = s.yTop || "Prioritaire"; s.yBottom = s.yBottom || "Secondaire";
       }
       markStudioDirty();
       renderStudio();
@@ -1037,7 +1111,7 @@
       const btn = document.getElementById("btn-save-studio");
       if (btn) btn.textContent = "⏳ Enregistrement en cours...";
       try {
-        if (state.currentIndex >= state.slides.length) state.currentIndex = 0;
+        if (state.currentIndex > state.slides.length) state.currentIndex = 0;
         await fetch(CONFIG.SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1063,12 +1137,15 @@
 
     async function saveAndStartLive() {
       requestBrowserFullscreen();
+      // Reprend systématiquement au début (index 0) lorsqu'on lance le Live
+      state.currentIndex = 0;
+      state.votingOpen = true;
       await saveStudioToCloud(true);
       setPresenterView("live");
     }
 
     // =====================================================================
-    // LIVE PLEIN ÉCRAN (TURBO 550ms AVEC VERSIONING RAM)
+    // LIVE PLEIN ÉCRAN + ÉCRAN RÉCAPITULATIF FINAL
     // =====================================================================
     function toggleLiveQR() {
       document.getElementById("live-qr-modal").classList.toggle("hidden");
@@ -1088,11 +1165,13 @@
       }).catch(e => console.error(e));
     }
 
+    // Navigation de 0 jusqu'à state.slides.length (où slides.length === Récapitulatif Final)
     function changeLiveSlide(delta) {
+      const maxIndex = state.slides.length; // Dernier index = Récapitulatif
       const next = state.currentIndex + delta;
-      if (next < 0 || next >= state.slides.length) return;
+      if (next < 0 || next > maxIndex) return;
       state.currentIndex = next;
-      state.votingOpen = true;
+      state.votingOpen = next < state.slides.length;
       renderLiveStage();
       pushLiveStateInstant();
     }
@@ -1134,7 +1213,7 @@
       try {
         const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=fast_responses&session=${encodeURIComponent(state.sessionCode)}&ver=${encodeURIComponent(state.serverRespVer)}&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
-        if (json.status === "same") return; // 20 octets : aucun changement, 0 CPU consommé
+        if (json.status === "same") return;
         if (json.status === "ok" && Array.isArray(json.responses)) {
           state.serverRespVer = json.ver || "";
           state.responses = json.responses;
@@ -1144,17 +1223,159 @@
       } catch (e) {}
     }
 
+    // Construit le HTML du Récapitulatif Final de toutes les questions interactives
+    function buildRecapHTML() {
+      const interactiveSlides = state.slides.filter(s => s.type !== "welcome");
+      if (interactiveSlides.length === 0) {
+        return `<div class="p-10 text-center text-slate-400 font-semibold">Aucune question interactive dans cette session.</div>`;
+      }
+
+      const totalResps = state.responses.length;
+      const uniqueAuthors = new Set(state.responses.map(r => r.auteur || "Anonyme")).size;
+
+      const cardsHTML = interactiveSlides.map((s, i) => {
+        const resps = state.responses.filter(r => r.slideId === s.id);
+        let summaryBody = "";
+
+        if (s.type === "poll") {
+          const total = resps.length;
+          summaryBody = `<div class="space-y-2 mt-3">` + (s.options || []).map((opt, idx) => {
+            const c = resps.filter(r => String(r.v1) === String(opt)).length;
+            const pct = total ? Math.round((c / total) * 100) : 0;
+            const isTop = total > 0 && c === Math.max(...(s.options || []).map(o => resps.filter(r => String(r.v1) === String(o)).length));
+            return `
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="${isTop ? 'text-u-tealDark font-extrabold' : 'text-u-navy'}">${isTop ? '★ ' : ''}${escapeHTML(opt)}</span>
+                  <span class="text-u-navy">${c} (${pct}%)</span>
+                </div>
+                <div class="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
+                  <div class="${isTop ? 'bg-u-teal' : 'bg-slate-400'} h-2.5 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join("") + `</div>`;
+        }
+
+        else if (s.type === "scatter") {
+          if (resps.length === 0) {
+            summaryBody = `<p class="text-xs text-slate-400 mt-3"> aucun point positionné.</p>`;
+          } else {
+            let sx = 0, sy = 0, miniDots = "";
+            resps.forEach(r => {
+              const x = Math.max(0, Math.min(100, Number(r.v1)));
+              const y = Math.max(0, Math.min(100, Number(r.v2)));
+              sx += x; sy += y;
+              miniDots += `<div class="absolute w-2.5 h-2.5 bg-u-teal/80 border border-white rounded-full" style="left:${x}%; bottom:${y}%; transform:translate(-50%,50%)"></div>`;
+            });
+            const ax = Math.round(sx / resps.length);
+            const ay = Math.round(sy / resps.length);
+            miniDots += `<div class="absolute w-4 h-4 bg-u-red border-2 border-white rounded-full shadow-md z-10" style="left:${ax}%; bottom:${ay}%; transform:translate(-50%,50%)"></div>`;
+
+            summaryBody = `
+              <div class="mt-3 flex items-center gap-4">
+                <div class="relative w-28 h-28 shrink-0 border border-u-teal/30 rounded-xl scatter-grid bg-white">
+                  <div class="absolute left-1/2 top-0 bottom-0 w-px bg-u-teal/25"></div>
+                  <div class="absolute top-1/2 left-0 right-0 h-px bg-u-teal/25"></div>
+                  ${miniDots}
+                </div>
+                <div class="text-xs space-y-1.5">
+                  <div class="inline-block px-2.5 py-1 rounded-full bg-u-redLight text-u-red font-extrabold">🎯 Moyenne : X=${ax}% • Y=${ay}%</div>
+                  <p class="text-slate-500">Horizontal : <strong>${escapeHTML(s.xLeft)}</strong> → <strong>${escapeHTML(s.xRight)}</strong></p>
+                  <p class="text-slate-500">Vertical : <strong>${escapeHTML(s.yBottom)}</strong> → <strong>${escapeHTML(s.yTop)}</strong></p>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        else if (s.type === "wordcloud") {
+          const freq = {};
+          resps.forEach(r => {
+            const w = String(r.v1 || "").trim().toLowerCase();
+            if (w) freq[w] = (freq[w] || 0) + 1;
+          });
+          const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+          summaryBody = topWords.length === 0
+            ? `<p class="text-xs text-slate-400 mt-3">Aucun mot envoyé.</p>`
+            : `<div class="flex flex-wrap gap-1.5 mt-3">` + topWords.map(([w, c], idx) => `
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${idx === 0 ? 'bg-u-teal text-white' : 'bg-white border border-slate-200 text-u-navy'}">${escapeHTML(w)} <span class="opacity-70">×${c}</span></span>
+              `).join("") + `</div>`;
+        }
+
+        else if (s.type === "qa") {
+          const lastQ = [...resps].reverse().slice(0, 4);
+          summaryBody = lastQ.length === 0
+            ? `<p class="text-xs text-slate-400 mt-3">Aucune question posée.</p>`
+            : `<div class="space-y-1.5 mt-3">` + lastQ.map(r => `
+                <div class="text-xs bg-white p-2.5 rounded-xl border border-slate-200/80 text-u-navy font-semibold">
+                  « ${escapeHTML(r.v1)} » <span class="text-slate-400 font-normal">— ${escapeHTML(r.auteur || 'Anonyme')}</span>
+                </div>
+              `).join("") + (resps.length > 4 ? `<p class="text-[11px] text-u-tealDark font-bold">+ ${resps.length - 4} autre(s) question(s) dans l'historique</p>` : '') + `</div>`;
+        }
+
+        return `
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[11px] font-extrabold uppercase text-u-tealDark">${typeLabel(s.type)}</span>
+                <span class="text-[11px] font-bold text-slate-400">${resps.length} rép.</span>
+              </div>
+              <h4 class="font-extrabold text-u-navy text-sm sm:text-base leading-snug">${escapeHTML(s.question)}</h4>
+              ${summaryBody}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center gap-3 bg-u-tealLight/60 border border-u-teal/20 px-5 py-3.5 rounded-2xl">
+            <span class="text-sm font-extrabold text-u-navy">📊 Bilan global : <strong class="text-u-tealDark">${totalResps}</strong> contribution(s) enregistrée(s) sur <strong class="text-u-tealDark">${interactiveSlides.length}</strong> activité(s)</span>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4 max-h-[460px] overflow-y-auto pr-1">
+            ${cardsHTML}
+          </div>
+        </div>
+      `;
+    }
+
     function renderLiveStage() {
       const total = state.slides.length;
+      const isRecap = state.currentIndex >= total;
+
+      document.getElementById("btn-prev-slide").disabled = state.currentIndex === 0;
+      const nextBtn = document.getElementById("btn-next-slide");
+
+      if (isRecap) {
+        // Affichage de l'Écran Récapitulatif Final
+        document.getElementById("live-slide-badge").textContent = `🏆 Bilan Final • Synthèse de la session`;
+        document.getElementById("live-slide-title").textContent = `Récapitulatif — ${state.sessionTitle}`;
+        document.getElementById("live-slide-subtitle").textContent = `Merci à tous pour votre participation ! Voici la synthèse complète de vos réponses.`;
+        document.getElementById("live-counter-wrap").classList.add("hidden");
+        document.getElementById("live-slide-actions").classList.add("hidden");
+        document.getElementById("live-recap-actions").classList.remove("hidden");
+
+        nextBtn.disabled = true;
+        nextBtn.textContent = "Fin de session ✓";
+
+        document.getElementById("live-stage-content").innerHTML = buildRecapHTML();
+        return;
+      }
+
+      // Affichage d'une slide normale
+      document.getElementById("live-counter-wrap").classList.remove("hidden");
+      document.getElementById("live-slide-actions").classList.remove("hidden");
+      document.getElementById("live-recap-actions").classList.add("hidden");
+      nextBtn.disabled = false;
+      nextBtn.textContent = (state.currentIndex === total - 1) ? "🏆 Voir le Récapitulatif ▶" : "Question suivante ▶";
+
       const slide = state.slides[state.currentIndex];
       if (!slide) return;
 
       document.getElementById("live-slide-badge").textContent = `Étape ${state.currentIndex + 1} / ${total} • ${typeLabel(slide.type)}`;
       document.getElementById("live-slide-title").textContent = slide.question || "";
       document.getElementById("live-slide-subtitle").textContent = slide.subtitle || "";
-
-      document.getElementById("btn-prev-slide").disabled = state.currentIndex === 0;
-      document.getElementById("btn-next-slide").disabled = state.currentIndex >= total - 1;
 
       document.getElementById("live-lock-badge").classList.toggle("hidden", state.votingOpen);
       document.getElementById("btn-toggle-lock").textContent = state.votingOpen ? "🔒 Clôturer votes" : "🔓 Rouvrir votes";
@@ -1170,7 +1391,7 @@
           <div class="p-10 sm:p-14 rounded-3xl bg-gradient-to-br from-u-tealLight/70 to-white border border-u-teal/20 text-center">
             <svg class="w-24 h-24 mx-auto mb-5 drop-shadow-md"><use href="#u-official-logo"></use></svg>
             <p class="text-2xl sm:text-3xl font-extrabold text-u-navy mb-2">Rejoignez la session en direct</p>
-            <p class="text-base text-slate-600 max-w-lg mx-auto">Cliquez sur <strong>📱 QR Code Géant</strong> en haut à droite pour permettre aux participants de se connecter instantanément.</p>
+            <p class="text-base text-slate-600 max-w-lg mx-auto">Cliquez sur <strong>📱 QR Code Géant</strong> en haut à droite pour projeter le code de connexion aux participants.</p>
           </div>
         `;
         return;
@@ -1340,7 +1561,7 @@
     }
 
     // =====================================================================
-    // ESPACE PARTICIPANT MOBILE (POLLING TURBO 450ms + ÉTAT "ENVOI EN COURS...")
+    // ESPACE PARTICIPANT MOBILE
     // =====================================================================
     async function joinParticipant(forcedCode) {
       const code = (forcedCode || document.getElementById("join-code-input").value || "").trim().toUpperCase();
@@ -1370,6 +1591,7 @@
         state.sessionCode = code;
         state.participantName = name;
         state.participantSlide = null;
+        state.participantIsRecap = false;
         state.serverSessionVer = "";
         lastParticipantSig = "";
 
@@ -1378,7 +1600,6 @@
         document.getElementById("view-participant").classList.remove("hidden");
 
         applyParticipantState(json);
-        // Polling ultra-réactif à 450ms (ne transfère que 20 octets quand rien ne bouge)
         startSmartPolling(pollParticipantState, 450);
       } catch (e) {
         showToast("Impossible de joindre le serveur.");
@@ -1395,7 +1616,7 @@
       try {
         const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(state.sessionCode)}&ver=${encodeURIComponent(state.serverSessionVer)}&_t=${Date.now()}`, { cache: "no-store" });
         const json = await res.json();
-        if (json.status === "same") return; // Aucun changement côté présentateur
+        if (json.status === "same") return;
         if (json.status === "ok") applyParticipantState(json);
       } catch (e) {}
     }
@@ -1404,13 +1625,19 @@
     function applyParticipantState(json) {
       if (json.ver) state.serverSessionVer = json.ver;
       document.getElementById("part-session-title").textContent = json.title || state.sessionCode;
-      document.getElementById("part-step-badge").textContent = `${(json.currentIndex || 0) + 1}/${json.totalSlides || 1}`;
+
+      const idx = Number(json.currentIndex || 0);
+      const total = Number(json.totalSlides || 1);
+      const isRecap = total > 0 && idx >= total;
+
+      document.getElementById("part-step-badge").textContent = isRecap ? "BILAN" : `${idx + 1}/${total}`;
 
       const newSlide = json.currentSlide;
-      const sig = JSON.stringify(newSlide) + "_" + String(json.votingOpen);
+      const sig = (isRecap ? "RECAP" : JSON.stringify(newSlide)) + "_" + String(json.votingOpen);
 
       if (sig !== lastParticipantSig) {
         lastParticipantSig = sig;
+        state.participantIsRecap = isRecap;
         state.participantSlide = newSlide;
         state.votingOpen = json.votingOpen;
         state.tempScatterPoint = null;
@@ -1422,6 +1649,21 @@
 
     function renderParticipantStage() {
       const stage = document.getElementById("part-stage");
+      const topAccent = `<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-u-cyan via-u-teal to-u-mint"></div>`;
+
+      // Écran Récapitulatif / Fin de session sur le smartphone du participant
+      if (state.participantIsRecap) {
+        stage.innerHTML = topAccent + `
+          <div class="text-center py-8">
+            <svg class="w-20 h-20 mx-auto mb-4 drop-shadow-sm"><use href="#u-official-logo"></use></svg>
+            <span class="inline-block px-3 py-1 rounded-full bg-u-tealLight text-u-tealDark text-xs font-extrabold mb-3">🏆 Session terminée</span>
+            <h2 class="text-2xl font-extrabold text-u-navy mb-2">Merci pour votre participation !</h2>
+            <p class="text-sm text-slate-500 leading-relaxed">Le récapitulatif complet de l'ensemble des votes et contributions est actuellement projeté sur l'écran principal.</p>
+          </div>
+        `;
+        return;
+      }
+
       const slide = state.participantSlide;
 
       if (!slide) {
@@ -1433,14 +1675,16 @@
         return;
       }
 
-      const topAccent = `<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-u-cyan via-u-teal to-u-mint"></div>`;
-
+      // Accueil Participant : message chaleureux confirmant la connexion (sans jamais dire de scanner le QR code)
       if (slide.type === "welcome") {
         stage.innerHTML = topAccent + `
           <div class="text-center py-8">
             <svg class="w-20 h-20 mx-auto mb-4 drop-shadow-sm"><use href="#u-official-logo"></use></svg>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold mb-3">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Vous êtes connecté(e)
+            </span>
             <h2 class="text-xl font-extrabold text-u-navy mb-2">${escapeHTML(slide.question)}</h2>
-            <p class="text-sm text-slate-500 leading-relaxed">${escapeHTML(slide.subtitle || "Vous êtes connecté ! La première question va s'afficher automatiquement.")}</p>
+            <p class="text-sm text-slate-500 leading-relaxed">${escapeHTML(cleanWelcomeSubtitleForMobile(slide.subtitle))}</p>
           </div>
         `;
         return;
@@ -1457,7 +1701,6 @@
         return;
       }
 
-      // États d'envoi pour QCM & Nuage 2D : 'sending' -> 'sent' (ou 'error')
       const voteState = state.voteStatusBySlide[slide.id];
       if (slide.type === "poll" || slide.type === "scatter") {
         if (voteState === "sending") {
@@ -1477,7 +1720,7 @@
             <div class="text-center py-8">
               <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-black mx-auto mb-3 shadow-xs">✓</div>
               <h2 class="text-xl font-extrabold text-u-navy mb-1">Réponse enregistrée !</h2>
-              <p class="text-sm text-slate-500">Votre vote est affiché en direct. Restez sur cet écran pour la question suivante.</p>
+              <p class="text-sm text-slate-500">Votre vote est pris en compte. Restez sur cet écran pour la question suivante.</p>
             </div>
           `;
           return;
@@ -1630,7 +1873,6 @@
     async function dispatchVotePayload(payload, slideId, type) {
       const isSingleChoice = (type === "poll" || type === "scatter");
 
-      // 1. Affichage immédiat de "Envoi en cours..."
       if (isSingleChoice) {
         state.voteStatusBySlide[slideId] = "sending";
         renderParticipantStage();
@@ -1640,7 +1882,6 @@
         renderParticipantStage();
       }
 
-      // 2. Envoi réseau avec confirmation serveur réelle
       try {
         const res = await fetch(CONFIG.SCRIPT_URL, {
           method: "POST",
