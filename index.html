@@ -114,8 +114,8 @@
       <p id="modal-desc" class="text-sm text-slate-500 mb-5"></p>
 
       <div id="modal-fields" class="space-y-3 mb-4">
-        <input id="modal-pin" type="password" placeholder="Code PIN Animateur (1234)" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
-        <input id="modal-title-input" type="text" placeholder="Nom de la session (ex: Atelier PAC & Marketing U)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
+        <input id="modal-pin" type="password" placeholder="Code PIN Animateur" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
+        <input id="modal-title-input" type="text" placeholder="Nom de la session (ex: Atelier Marketing OP U)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-u-teal text-sm font-semibold" />
         <input id="modal-code-input" type="text" maxlength="4" placeholder="CODE (EX: A7K2)" class="hidden w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white uppercase tracking-[0.3em] font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-u-teal text-base text-u-teal" />
       </div>
 
@@ -291,7 +291,6 @@
     <!-- -------- SOUS-VUE B : MODE PRÉSENTATION PLEIN ÉCRAN (100vw x 100vh) -------- -->
     <div id="pres-view-live" class="hidden fixed inset-0 z-50 bg-u-surface flex flex-col overflow-hidden">
 
-      <!-- Bandeau Haut Coopérative U -->
       <div class="u-gradient text-white px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-lg">
         <div class="flex items-center gap-4">
           <svg class="w-11 h-11 drop-shadow-md shrink-0"><use href="#u-official-logo"></use></svg>
@@ -324,7 +323,6 @@
         </div>
       </div>
 
-      <!-- Modale QR Code Géant -->
       <div id="live-qr-modal" class="hidden fixed inset-0 z-50 bg-u-navy/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white p-8 sm:p-10 rounded-3xl shadow-2xl max-w-md w-full text-center relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-u-cyan via-u-teal to-u-mint"></div>
@@ -339,7 +337,6 @@
         </div>
       </div>
 
-      <!-- Scène Centrale Plein Écran -->
       <div class="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col">
         <div class="max-w-6xl w-full mx-auto flex-1 u-card p-6 sm:p-10 rounded-3xl flex flex-col justify-between">
           <div class="flex-1 flex flex-col">
@@ -366,7 +363,6 @@
         </div>
       </div>
 
-      <!-- Télécommande Bas d'Écran -->
       <div class="bg-white border-t border-slate-200/80 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
           <button type="button" id="btn-prev-slide" onclick="changeLiveSlide(-1)" class="px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 hover:bg-slate-200 text-u-navy disabled:opacity-35 cursor-pointer transition">
@@ -450,14 +446,12 @@
     <main id="part-stage" class="flex-1 u-card p-6 rounded-3xl flex flex-col justify-center relative overflow-hidden"></main>
   </div>
 
-  <footer id="app-footer" class="py-4 text-center text-[11px] font-semibold text-slate-400">
-    U LivePulse • Propulsé en temps réel pour Coopérative U
+    <footer id="app-footer" class="py-4 text-center text-[11px] font-semibold text-slate-400 space-y-1">
+    <div>U LivePulse • Propulsé en temps réel pour Coopérative U</div>
+    <div class="text-slate-400/90">Made with <span class="text-u-red">♥</span> by Marketing OP Team</div>
   </footer>
 
   <script>
-    // =====================================================================
-    // CONFIGURATION
-    // =====================================================================
     const CONFIG = {
       SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzBGO7VYtNg4SdkmlnLsPIvpXFZHRmXku4Lwta6Zl8mxgxRTfYwG_4opz_vwkz7fm3C/exec",
       SITE_URL: "https://umopp.github.io/livemop/",
@@ -468,7 +462,7 @@
       role: null,
       presenterView: "studio",
       sessionCode: "",
-      sessionTitle: "Atelier PAC & Marketing Coopérative U",
+      sessionTitle: "Atelier Marketing OP Coopérative U",
       participantName: "Anonyme",
       slides: [],
       selectedStudioIndex: 0,
@@ -481,8 +475,8 @@
       serverRespVer: "",
       participantSlide: null,
       participantIsRecap: false,
-      voteStatusBySlide: {}, // Clé indexée sur `${slide.id}_r${slide.resetToken || 0}` pour réautoriser le vote après "Effacer slide"
-      votedBaseSlideIds: {}, // Sert uniquement à afficher une notification quand une slide déjà votée est réinitialisée
+      voteStatusBySlide: {},
+      votedBaseSlideIds: {},
       lastVotePayload: null,
       sendingMultiInput: false,
       multiInputFeedback: "",
@@ -522,13 +516,11 @@
       return `${base}?join=${encodeURIComponent(code)}`;
     }
 
-    // Clé unique combinant l'ID de la slide et son compteur de réinitialisation (resetToken)
     function getSlideVoteKey(slide) {
       if (!slide) return "";
       return `${slide.id}_r${Number(slide.resetToken || 0)}`;
     }
 
-    // Questionnaire par défaut : Accueil + les 8 questions PAC & Marketing Coopérative U
     function getDefaultSlides() {
       const now = Date.now();
       return [
@@ -536,14 +528,14 @@
           id: `s_${now}_0`,
           type: "welcome",
           resetToken: 0,
-          question: "Bienvenue à notre session PAC & Marketing Coopérative U !",
+          question: "Bienvenue à notre session Marketing OP Coopérative U !",
           subtitle: "Installez-vous confortablement, la première question va démarrer dans un instant."
         },
         {
           id: `s_${now}_1`,
           type: "poll",
           resetToken: 0,
-          question: "1. Plan d'Action Commerciale (PAC) — Pour le PAC de l'année prochaine, quelle mécanique promotionnelle doit concentrer la majorité de nos investissements marges ?",
+          question: "Plan d'Action Commerciale (PAC) — Pour le PAC de l'année prochaine, quelle mécanique promotionnelle doit concentrer la majorité de nos investissements marges ?",
           subtitle: "Sélectionnez une réponse parmi les 4 mécaniques proposées",
           options: [
             "A. Les remises immédiates agressives sur les grandes marques nationales (trafic pur)",
@@ -556,14 +548,14 @@
           id: `s_${now}_2`,
           type: "wordcloud",
           resetToken: 0,
-          question: "2. Sélection des UB en prospectus et TG — En 1 ou 2 mots maximum, quelle famille de produits ou typologie d'UB manque aujourd'hui le plus de puissance dans nos sélections promotionnelles ?",
+          question: "Sélection des UB en prospectus et TG — En 1 ou 2 mots maximum, quelle famille de produits ou typologie d'UB manque aujourd'hui le plus de puissance dans nos sélections promotionnelles ?",
           subtitle: "Exemples : Premiers prix, Frais trad, PME locales, Format familial, Marque U, Bio, Hygiène..."
         },
         {
           id: `s_${now}_3`,
           type: "poll",
           resetToken: 0,
-          question: "3. Transition Prospectus Papier vers le Digital — À horizon 12 mois sur votre zone de chalandise, quel scénario d'évolution du budget prospectus papier privilégiez-vous ?",
+          question: "Transition Prospectus Papier vers le Digital — À horizon 12 mois sur votre zone de chalandise, quel scénario d'évolution du budget prospectus papier privilégiez-vous ?",
           subtitle: "Sélectionnez le scénario privilégié sur votre zone de chalandise",
           options: [
             "A. Maintien du distribué boîte aux lettres sur les grands temps forts + digital le reste de l'année",
@@ -576,14 +568,14 @@
           id: `s_${now}_4`,
           type: "wordcloud",
           resetToken: 0,
-          question: "4. Animation commerciale & Théâtralisation magasin — En 1 ou 2 mots, quel temps fort commercial (existant ou à créer) aimeriez-vous voir devenir notre événement N°1 en surface de vente l'an prochain ?",
+          question: "Animation commerciale & Théâtralisation magasin — En 1 ou 2 mots, quel temps fort commercial (existant ou à créer) aimeriez-vous voir devenir notre événement N°1 en surface de vente l'an prochain ?",
           subtitle: "Exemples : Foire aux vins, Anniversaire U, Producteurs locaux, Anti-inflation, Boucherie, Rentrée..."
         },
         {
           id: `s_${now}_5`,
           type: "poll",
           resetToken: 0,
-          question: "5. Pilotage du mix Media (National vs Local) — Comment souhaitez-vous faire évoluer la clé de répartition de vos cotisations et budgets media ?",
+          question: "Pilotage du mix Media (National vs Local) — Comment souhaitez-vous faire évoluer la clé de répartition de vos cotisations et budgets media ?",
           subtitle: "Sélectionnez l'évolution souhaitée pour vos budgets media",
           options: [
             "A. Renforcer le pot commun national (TV, CTV, Radio, Social) pour soutenir la notoriété de Coopérative U",
@@ -596,14 +588,14 @@
           id: `s_${now}_6`,
           type: "wordcloud",
           resetToken: 0,
-          question: "6. Programme de fidélité Carte U & CRM — En 1 ou 2 mots, quel avantage ou récompense ferait selon vous le plus la différence pour recruter et activer davantage de porteurs Carte U ?",
+          question: "Programme de fidélité Carte U & CRM — En 1 ou 2 mots, quel avantage ou récompense ferait selon vous le plus la différence pour recruter et activer davantage de porteurs Carte U ?",
           subtitle: "Exemples : Remise immédiate, Carburant, Cagnotte boostée, Produits offerts, Livraison gratuite, Partenaires locaux..."
         },
         {
           id: `s_${now}_7`,
           type: "poll",
           resetToken: 0,
-          question: "7. Marketing opérationnel E-commerce (Courses U) — Quelle doit être la priorité marketing n°1 pour développer Courses U (Drive et Livraison) dans nos magasins cette année ?",
+          question: "Marketing opérationnel E-commerce (Courses U) — Quelle doit être la priorité marketing n°1 pour développer Courses U (Drive et Livraison) dans nos magasins cette année ?",
           subtitle: "Sélectionnez la priorité marketing n°1",
           options: [
             "A. Convertir nos clients magasin actuels à la bi-canalité (offres découvertes Drive réservées aux porteurs Carte U)",
@@ -616,7 +608,7 @@
           id: `s_${now}_8`,
           type: "wordcloud",
           resetToken: 0,
-          question: "8. Autonomie magasin vs Tronc commun d'UB — En un seul mot, citez le rayon ou la catégorie où il est indispensable que l'Associé garde la main localement sur le choix des UB en promo :",
+          question: "Autonomie magasin vs Tronc commun d'UB — En un seul mot, citez le rayon ou la catégorie où il est indispensable que l'Associé garde la main localement sur le choix des UB en promo :",
           subtitle: "Exemples : Boucherie, Vins, Liquides, Fruits-légumes, Charcuterie, Marée, Régional, Bazar..."
         }
       ];
@@ -660,9 +652,6 @@
       }[type] || type;
     }
 
-    // =====================================================================
-    // PLEIN ÉCRAN & REPRISE AU DÉBUT
-    // =====================================================================
     function requestBrowserFullscreen() {
       const el = document.documentElement;
       if (!document.fullscreenElement && el.requestFullscreen) {
@@ -707,16 +696,13 @@
       setPresenterView("studio");
     }
 
-    // =====================================================================
-    // MODALES
-    // =====================================================================
     function closeModal() {
       document.getElementById("modal-backdrop").classList.add("hidden");
     }
 
     function openNewSessionModal() {
       document.getElementById("modal-title").textContent = "Nouvelle session Coopérative U";
-      document.getElementById("modal-desc").textContent = "Saisissez le code PIN animateur et nommez votre présentation (pré-remplie avec les 8 questions PAC & Marketing).";
+      document.getElementById("modal-desc").textContent = "Saisissez le code PIN animateur et nommez votre présentation (pré-remplie avec les questions Marketing OP).";
       document.getElementById("modal-fields").classList.remove("hidden");
       document.getElementById("modal-pin").classList.remove("hidden");
       document.getElementById("modal-title-input").classList.remove("hidden");
@@ -736,7 +722,7 @@
           err.classList.remove("hidden");
           return;
         }
-        const title = document.getElementById("modal-title-input").value.trim() || "Atelier PAC & Marketing Coopérative U";
+        const title = document.getElementById("modal-title-input").value.trim() || "Atelier Marketing OP Coopérative U";
         closeModal();
 
         state.role = "presenter";
@@ -815,7 +801,7 @@
           closeModal();
           state.role = "presenter";
           state.sessionCode = code;
-          state.sessionTitle = json.title || "Atelier PAC & Marketing Coopérative U";
+          state.sessionTitle = json.title || "Atelier Marketing OP Coopérative U";
           state.slides = (json.slides && json.slides.length > 0) ? json.slides : getDefaultSlides();
           state.selectedStudioIndex = 0;
           state.currentIndex = 0;
@@ -845,9 +831,6 @@
       };
     }
 
-    // =====================================================================
-    // NAVIGATION
-    // =====================================================================
     function goHome() {
       stopPolling();
       exitBrowserFullscreen();
@@ -913,9 +896,6 @@
       }
     }
 
-    // =====================================================================
-    // STUDIO ÉDITEUR + APERÇU EN DIRECT DU NUAGE DE POINTS 2D
-    // =====================================================================
     function markStudioDirty() {
       state.studioDirty = true;
       state.sessionTitle = document.getElementById("studio-session-title").value || "Session Coopérative U";
@@ -970,13 +950,13 @@
         s.xLeft = "Complexe"; s.xRight = "Simple"; s.yTop = "Prioritaire"; s.yBottom = "Secondaire";
       } else if (type === "wordcloud") {
         s.question = "En 1 ou 2 mots, quel est votre avis ?";
-        s.subtitle = "Envoyez un ou deux mots courts";
+        s.subtitle = "Envoyez un ou plusieurs mots courts";
       } else if (type === "qa") {
         s.question = "Questions & Échanges";
         s.subtitle = "Posez vos questions en direct";
       } else {
-        s.question = "Bienvenue à tous !";
-        s.subtitle = "La présentation va démarrer dans un instant.";
+        s.question = "Bienvenue à notre session Marketing OP Coopérative U !";
+        s.subtitle = "Installez-vous confortablement, la première question va démarrer dans un instant.";
       }
       state.slides.push(s);
       state.selectedStudioIndex = state.slides.length - 1;
@@ -1046,7 +1026,6 @@
               </div>
             </div>
 
-            <!-- Aperçu visuel en exemple du Nuage de points -->
             <div class="md:col-span-6 flex flex-col items-center">
               <div class="flex items-center justify-between w-full max-w-[250px] mb-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Aperçu exemple</span>
@@ -1194,9 +1173,6 @@
       setPresenterView("live");
     }
 
-    // =====================================================================
-    // LIVE PLEIN ÉCRAN + EFFACEMENT AUTORISANT LE RE-VOTE PARTICIPANT
-    // =====================================================================
     function toggleLiveQR() {
       document.getElementById("live-qr-modal").classList.toggle("hidden");
     }
@@ -1237,7 +1213,6 @@
       pushLiveStateInstant();
     }
 
-    // Efface les réponses de la slide ET incrémente son resetToken pour réouvrir immédiatement le vote sur les smartphones
     function clearCurrentSlideResponses() {
       const slide = state.slides[state.currentIndex];
       if (!slide) return;
@@ -1257,7 +1232,6 @@
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({ action: "clearResponses", session: state.sessionCode, slideId: slide.id })
             });
-            // Sauvegarde le nouveau resetToken en RAM serveur pour débloquer instantanément les participants
             await saveStudioToCloud(true);
             showToast("Slide remise à zéro : les participants peuvent revoter !");
           } catch (e) {
@@ -1546,9 +1520,6 @@
       }
     }
 
-    // =====================================================================
-    // HISTORIQUE & EXPORT CSV
-    // =====================================================================
     function renderHistoryTable() {
       const slideMap = {};
       state.slides.forEach((s, idx) => { slideMap[s.id] = `${idx + 1}. ${s.question}`; });
@@ -1618,9 +1589,6 @@
       a.click();
     }
 
-    // =====================================================================
-    // ESPACE PARTICIPANT MOBILE
-    // =====================================================================
     async function joinParticipant(forcedCode) {
       const code = (forcedCode || document.getElementById("join-code-input").value || "").trim().toUpperCase();
       const name = document.getElementById("join-name-input").value.trim() || "Anonyme";
@@ -1987,7 +1955,6 @@
       }
     }
 
-    // Navigation clavier
     document.addEventListener("keydown", e => {
       if (state.role === "presenter" && state.presenterView === "live") {
         if (e.key === "ArrowRight") changeLiveSlide(1);
@@ -2001,7 +1968,6 @@
       if (e.key === "Enter") joinParticipant();
     });
 
-    // Connexion automatique via QR Code (?join=CODE)
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
       const autoJoin = params.get("join");
