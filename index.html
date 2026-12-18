@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LivePulse Studio - Présentations Interactives</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .scatter-grid {
+      background-image:
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+      background-size: 20% 20%;
+    }
+    .bar-fill { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen p-3 sm:p-6 relative">
+
+  <!-- Notification flottante -->
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold bg-slate-900 text-white"></div>
+
+  <!-- Modale PIN / Confirmation intégrée (compatible Google Sites) -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1">Accès Présentateur</h3>
+      <p id="modal-desc" class="text-sm text-slate-500 mb-4"></p>
+
+      <div id="modal-fields" class="space-y-3 mb-4">
+        <input id="modal-pin" type="password" placeholder="Code PIN Présentateur (1234)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        <input id="modal-title-input" type="text" placeholder="Titre (ex: Réunion Trimestrielle)" class="hidden w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+        <input id="modal-code-input" type="text" maxlength="4" placeholder="Code session (ex: A7K2)" class="hidden w-full px-4 py-2.5 rounded-xl border border-slate-300 uppercase tracking-widest font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+      </div>
+
+      <!-- Liste des sessions existantes -->
+      <div id="modal-sessions-list" class="hidden max-h-48 overflow-y-auto space-y-1.5 mb-4 border-t border-slate-100 pt-3"></div>
+
+      <p id="modal-error" class="hidden text-xs font-semibold text-rose-600 mb-3"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Annuler</button>
+        <button type="button" id="modal-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Valider</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. ACCUEIL ==================== -->
+  <div id="view-home" class="max-w-4xl mx-auto py-4">
+    <div class="text-center mb-10">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600 border border-indigo-100 mb-4">
+        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+        Studio &amp; Présentation Live • Synchronisé Google Sheets
+      </span>
+      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-3">
+        Live<span class="text-indigo-600">Pulse</span> <span class="text-lg font-bold text-indigo-500 align-top">Studio</span>
+      </h1>
+      <p class="text-slate-500 max-w-xl mx-auto text-sm sm:text-base">
+        Créez vos questionnaires sur-mesure (sondages, nuages de points 2D, nuages de mots, Q&amp;A) et animez-les question par question en direct.
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Carte Présentateur -->
+      <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl mb-5 shadow-md shadow-indigo-200">🎬</div>
+          <h2 class="text-xl font-bold text-slate-900 mb-2">Espace Présentateur</h2>
+          <p class="text-sm text-slate-500 mb-6 leading-relaxed">
+            Préparez vos questions dans l'éditeur Studio, puis lancez le mode Présentation pour faire défiler les slides et afficher les graphiques en temps réel.
+          </p>
+        </div>
+        <div class="space-y-2.5">
+          <button type="button" onclick="openNewSessionModal()" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm cursor-pointer">
+            + Créer un nouveau questionnaire
+          </button>
+          <button type="button" onclick="openExistingSessionModal()" class="w-full py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer">
+            📂 Ouvrir / Reprendre une session existante
+          </button>
+        </div>
+      </div>
+
+      <!-- Carte Participant -->
+      <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl mb-5 shadow-md shadow-emerald-200">📱</div>
+          <h2 class="text-xl font-bold text-slate-900 mb-2">Rejoindre en direct</h2>
+          <p class="text-sm text-slate-500 mb-4 leading-relaxed">
+            Entrez le code à 4 caractères affiché à l'écran pour répondre aux questions au fur et à mesure de la présentation.
+          </p>
+          <input id="join-code-input" type="text" maxlength="4" placeholder="CODE (EX: A7K2)" class="w-full text-center uppercase tracking-[0.3em] font-extrabold text-lg py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2.5" />
+          <input id="join-name-input" type="text" maxlength="30" placeholder="Votre prénom (optionnel)" class="w-full text-center text-sm py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4" />
+        </div>
+        <button type="button" onclick="joinParticipant()" class="w-full py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition shadow-sm cursor-pointer">
+          Rejoindre la présentation →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ESPACE PRÉSENTATEUR ==================== -->
+  <div id="view-presenter" class="hidden max-w-6xl mx-auto space-y-4">
+
+    <!-- Barre supérieure Présentateur -->
+    <header class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="goHome()" class="text-slate-400 hover:text-slate-700 text-sm font-semibold cursor-pointer">← Accueil</button>
+        <div class="h-5 w-px bg-slate-200"></div>
+        <div>
+          <h2 id="pres-header-title" class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Présentation</h2>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span>Code d'accès :</span>
+            <span id="pres-header-code" class="font-extrabold tracking-widest text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">----</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sélecteur de sous-mode Présentateur -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="subtab-studio" onclick="setPresenterView('studio')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs cursor-pointer">🛠️ 1. Préparer (Studio)</button>
+        <button type="button" id="subtab-live" onclick="setPresenterView('live')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">▶️ 2. Présenter (Live)</button>
+        <button type="button" id="subtab-history" onclick="setPresenterView('history')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">📋 3. Résultats &amp; Export</button>
+      </div>
+    </header>
+
+    <!-- -------- SOUS-VUE A : STUDIO (ÉDITEUR DE QUESTIONS) -------- -->
+    <div id="pres-view-studio" class="grid lg:grid-cols-12 gap-5">
+      <!-- Colonne gauche : Liste des slides -->
+      <div class="lg:col-span-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-slate-800">Scénario (<span id="studio-count">0</span> étapes)</h3>
+            <span id="studio-dirty-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Non enregistré</span>
+          </div>
+
+          <div id="studio-slides-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1 mb-4"></div>
+
+          <p class="text-xs font-semibold text-slate-400 uppercase mb-2">Ajouter une question</p>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="addSlide('poll')" class="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-semibold text-left cursor-pointer">📊 Sondage QCM</button>
+            <button type="button" onclick="addSlide('scatter')" class="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-semibold text-left cursor-pointer">📍 Nuage 2D</button>
+            <button type="button" onclick="addSlide('wordcloud')" class="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-semibold text-left cursor-pointer">☁️ Nuage de mots</button>
+            <button type="button" onclick="addSlide('qa')" class="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-semibold text-left cursor-pointer">💬 Questions Q&amp;A</button>
+            <button type="button" onclick="addSlide('welcome')" class="col-span-2 py-2 px-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 text-xs font-semibold text-left cursor-pointer">👋 Écran Titre / Pause</button>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2">
+          <button type="button" onclick="saveStudioToCloud(false)" id="btn-save-studio" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs cursor-pointer">
+            💾 Enregistrer le questionnaire
+          </button>
+          <button type="button" onclick="saveAndStartLive()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm cursor-pointer">
+            ▶️ Enregistrer &amp; Lancer le Live
+          </button>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Paramètres de la question sélectionnée -->
+      <div class="lg:col-span-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div class="mb-5 pb-4 border-b border-slate-100">
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Titre général de votre session</label>
+          <input id="studio-session-title" type="text" oninput="markStudioDirty()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="studio-editor-body"></div>
+      </div>
+    </div>
+
+    <!-- -------- SOUS-VUE B : MODE PRÉSENTATION LIVE -------- -->
+    <div id="pres-view-live" class="hidden space-y-4">
+
+      <!-- Bandeau supérieur d'accès public + QR Code -->
+      <div class="bg-indigo-600 text-white p-4 sm:px-6 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="bg-white/15 px-4 py-2 rounded-xl backdrop-blur-xs">
+            <span class="text-[11px] uppercase tracking-wider opacity-80 block">Code pour rejoindre</span>
+            <span id="live-banner-code" class="text-2xl sm:text-3xl font-black tracking-[0.25em]">----</span>
+          </div>
+          <div class="text-xs sm:text-sm">
+            <p class="font-semibold opacity-95">Connectez-vous sur le site et saisissez ce code</p>
+            <p id="live-banner-url" class="opacity-75 text-xs break-all"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleLiveQR()" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 font-bold text-xs shadow-xs hover:bg-indigo-50 cursor-pointer">
+            📱 Afficher QR Code
+          </button>
+        </div>
+      </div>
+
+      <!-- Panneau QR Code grand format pour projection -->
+      <div id="live-qr-modal" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <p class="text-sm font-bold text-slate-700">Scannez avec votre téléphone puis entrez le code <span id="live-qr-code-txt" class="text-indigo-600 text-xl font-black tracking-widest"></span></p>
+        <img id="live-qr-img" src="" alt="QR Code" class="mx-auto w-52 h-52 border p-2 rounded-2xl my-3" />
+        <button type="button" onclick="toggleLiveQR()" class="text-xs text-slate-500 underline cursor-pointer">Refermer le QR Code</button>
+      </div>
+
+      <!-- Scène principale de la slide active -->
+      <div class="bg-white p-6 sm:p-10 rounded-3xl shadow-sm border border-slate-200 min-h-[440px] flex flex-col justify-between">
+        <div>
+          <!-- En-tête de la slide -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <span id="live-slide-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Question 1/1</span>
+            <div class="flex items-center gap-3 text-xs font-semibold text-slate-500">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <strong id="live-slide-resp-count" class="text-slate-900 text-sm">0</strong> réponse(s) à cette question
+              </span>
+              <span id="live-lock-badge" class="hidden px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">🔒 Votes fermés</span>
+            </div>
+          </div>
+
+          <h2 id="live-slide-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2"></h2>
+          <p id="live-slide-subtitle" class="text-slate-500 text-sm sm:text-base mb-8"></p>
+
+          <!-- Zone dynamique du graphique -->
+          <div id="live-stage-content" class="my-4"></div>
+        </div>
+
+        <!-- Barre de télécommande de présentation -->
+        <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-prev-slide" onclick="changeLiveSlide(-1)" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 cursor-pointer">
+              ◀ Précédent
+            </button>
+            <button type="button" id="btn-next-slide" onclick="changeLiveSlide(1)" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 shadow-xs cursor-pointer">
+              Question suivante ▶
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-toggle-results" onclick="toggleShowResults()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+              👁️ Masquer résultats
+            </button>
+            <button type="button" id="btn-toggle-lock" onclick="toggleVotingLock()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+              🔒 Fermer les votes
+            </button>
+            <button type="button" onclick="clearCurrentSlideResponses()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">
+              🗑️ Réinitialiser cette slide
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- -------- SOUS-VUE C : HISTORIQUE & EXPORT -------- -->
+    <div id="pres-view-history" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Historique complet de la session</h3>
+          <p class="text-xs text-slate-500">Toutes les réponses enregistrées dans Google Sheets pour ce code session.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">📥 Télécharger CSV (Excel)</button>
+          <button type="button" onclick="clearAllSessionResponses()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Tout vider</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Heure</th>
+              <th class="py-3 px-4">Question</th>
+              <th class="py-3 px-4">Type</th>
+              <th class="py-3 px-4">Réponse</th>
+              <th class="py-3 px-4">Participant</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. ESPACE PARTICIPANT ==================== -->
+  <div id="view-participant" class="hidden max-w-xl mx-auto">
+    <header class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2.5">
+        <button type="button" onclick="goHome()" class="text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">← Quitter</button>
+        <div class="h-4 w-px bg-slate-200"></div>
+        <span id="part-session-title" class="text-xs font-bold text-slate-700 truncate max-w-[180px]">Session</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="part-step-badge" class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg">En direct</span>
+      </div>
+    </header>
+
+    <main id="part-stage" class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 min-h-[340px] flex flex-col justify-center"></main>
+  </div>
+
+  <script>
+    // =====================================================================
+    // CONFIGURATION GÉNÉRALE
+    // =====================================================================
+    const CONFIG = {
+      SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyDGpidHPe-shYq0IE4f8jeMX4QiU-EnsO9vg3_pt6L73ZsG0-bl9CO_jOMk8UKpHbp/exec",
+      SITE_URL: "https://sites.google.com/systeme-u.fr/moplive/accueil",
+      PRESENTER_PIN: "1234"
+    };
+
+    // État global
+    let state = {
+      role: null, // 'presenter' | 'participant'
+      presenterView: "studio", // 'studio' | 'live' | 'history'
+      sessionCode: "",
+      sessionTitle: "Ma Présentation Interactive",
+      participantName: "Anonyme",
+      slides: [],
+      selectedStudioIndex: 0,
+      studioDirty: false,
+      currentIndex: 0,
+      votingOpen: true,
+      showResults: true,
+      responses: [],
+      // Côté participant
+      participantSlide: null,
+      votedSlideIds: {}, // Mémorise les slides QCM / Nuage 2D déjà votées
+      tempScatterPoint: null
+    };
+
+    let syncTimer = null;
+
+    // Modèle de questionnaire par défaut à la création
+    function getDefaultSlides() {
+      return [
+        {
+          id: "s_" + Date.now() + "_1",
+          type: "welcome",
+          question: "Bienvenue à tous !",
+          subtitle: "Scannez le QR Code ou entrez le code à 4 lettres sur votre téléphone pour participer en direct."
+        },
+        {
+          id: "s_" + Date.now() + "_2",
+          type: "poll",
+          question: "Quelle est notre priorité principale sur ce trimestre ?",
+          subtitle: "Sélectionnez une réponse parmi les choix suivants",
+          options: ["Gagner du temps", "Réduire les coûts", "Innover sur nos offres", "Améliorer la qualité"]
+        },
+        {
+          id: "s_" + Date.now() + "_3",
+          type: "scatter",
+          question: "Comment évaluez-vous ce projet (Impact vs Facilité) ?",
+          subtitle: "Placez votre point sur la matrice 2D",
+          xLeft: "Complexe",
+          xRight: "Facile",
+          yTop: "Fort impact",
+          yBottom: "Faible impact"
+        },
+        {
+          id: "s_" + Date.now() + "_4",
+          type: "wordcloud",
+          question: "En un mot, votre état d'esprit aujourd'hui ?",
+          subtitle: "Vous pouvez envoyer un ou plusieurs mots courts"
+        },
+        {
+          id: "s_" + Date.now() + "_5",
+          type: "qa",
+          question: "Avez-vous des questions ou remarques ?",
+          subtitle: "Posez librement vos questions pour la fin de séance"
+        }
+      ];
+    }
+
+    // Utilitaires
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    function generateCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function typeLabel(type) {
+      return {
+        welcome: "👋 Écran Titre",
+        poll: "📊 Sondage QCM",
+        scatter: "📍 Nuage de points 2D",
+        wordcloud: "☁️ Nuage de mots",
+        qa: "💬 Questions (Q&A)"
+      }[type] || type;
+    }
+
+    // =====================================================================
+    // MODALES D'ACCÈS (COMPATIBLES SANDBOX GOOGLE SITES)
+    // =====================================================================
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.add("hidden");
+    }
+
+    function openNewSessionModal() {
+      document.getElementById("modal-title").textContent = "Créer un nouveau questionnaire";
+      document.getElementById("modal-desc").textContent = "Entrez votre code PIN présentateur et donnez un nom à votre session.";
+      document.getElementById("modal-fields").classList.remove("hidden");
+      document.getElementById("modal-pin").classList.remove("hidden");
+      document.getElementById("modal-title-input").classList.remove("hidden");
+      document.getElementById("modal-code-input").classList.add("hidden");
+      document.getElementById("modal-sessions-list").classList.add("hidden");
+      document.getElementById("modal-error").classList.add("hidden");
+
+      document.getElementById("modal-pin").value = "";
+      document.getElementById("modal-title-input").value = "";
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+      document.getElementById("modal-pin").focus();
+
+      document.getElementById("modal-confirm-btn").onclick = async () => {
+        const err = document.getElementById("modal-error");
+        if (document.getElementById("modal-pin").value !== CONFIG.PRESENTER_PIN) {
+          err.textContent = "Code PIN incorrect.";
+          err.classList.remove("hidden");
+          return;
+        }
+        const title = document.getElementById("modal-title-input").value.trim() || "Présentation Interactive";
+        const newCode = generateCode();
+        closeModal();
+
+        state.role = "presenter";
+        state.sessionCode = newCode;
+        state.sessionTitle = title;
+        state.slides = getDefaultSlides();
+        state.selectedStudioIndex = 0;
+        state.currentIndex = 0;
+        state.votingOpen = true;
+        state.showResults = true;
+        state.responses = [];
+
+        enterPresenterSpace("studio");
+        await saveStudioToCloud(true);
+      };
+    }
+
+    async function openExistingSessionModal() {
+      document.getElementById("modal-title").textContent = "Ouvrir une session existante";
+      document.getElementById("modal-desc").textContent = "Saisissez votre code PIN et choisissez une session enregistrée (ou tapez son code).";
+      document.getElementById("modal-fields").classList.remove("hidden");
+      document.getElementById("modal-pin").classList.remove("hidden");
+      document.getElementById("modal-title-input").classList.add("hidden");
+      document.getElementById("modal-code-input").classList.remove("hidden");
+      document.getElementById("modal-error").classList.add("hidden");
+
+      document.getElementById("modal-pin").value = "";
+      document.getElementById("modal-code-input").value = "";
+      const listEl = document.getElementById("modal-sessions-list");
+      listEl.innerHTML = `<p class="text-xs text-slate-400">Chargement des sessions enregistrées...</p>`;
+      listEl.classList.remove("hidden");
+
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+      document.getElementById("modal-pin").focus();
+
+      // Charger la liste depuis Google Sheets
+      try {
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=list`);
+        const json = await res.json();
+        if (json.status === "ok" && json.sessions && json.sessions.length > 0) {
+          listEl.innerHTML = `<p class="text-[11px] font-bold uppercase text-slate-400 mb-1">Cliquer pour sélectionner :</p>` +
+            json.sessions.map(s => `
+              <button type="button" onclick="document.getElementById('modal-code-input').value='${escapeHTML(s.session)}'" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-left text-xs cursor-pointer">
+                <span class="font-semibold text-slate-800 truncate pr-2">${escapeHTML(s.title)} <span class="text-slate-400 font-normal">(${s.slideCount} slides)</span></span>
+                <span class="font-extrabold tracking-widest text-indigo-600">${escapeHTML(s.session)}</span>
+              </button>
+            `).join("");
+        } else {
+          listEl.innerHTML = `<p class="text-xs text-slate-400">Aucune session enregistrée pour l'instant.</p>`;
+        }
+      } catch (e) {
+        listEl.innerHTML = `<p class="text-xs text-rose-500">Impossible de charger la liste.</p>`;
+      }
+
+      document.getElementById("modal-confirm-btn").onclick = async () => {
+        const err = document.getElementById("modal-error");
+        if (document.getElementById("modal-pin").value !== CONFIG.PRESENTER_PIN) {
+          err.textContent = "Code PIN incorrect.";
+          err.classList.remove("hidden");
+          return;
+        }
+        const code = document.getElementById("modal-code-input").value.trim().toUpperCase();
+        if (code.length !== 4) {
+          err.textContent = "Veuillez saisir ou sélectionner un code à 4 caractères.";
+          err.classList.remove("hidden");
+          return;
+        }
+        err.classList.add("hidden");
+        showToast("Chargement de la session...");
+        try {
+          const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(code)}`);
+          const json = await res.json();
+          if (json.status === "not_found") {
+            err.textContent = "Aucune session trouvée avec ce code.";
+            err.classList.remove("hidden");
+            return;
+          }
+          closeModal();
+          state.role = "presenter";
+          state.sessionCode = code;
+          state.sessionTitle = json.title || "Présentation";
+          state.slides = (json.slides && json.slides.length > 0) ? json.slides : getDefaultSlides();
+          state.selectedStudioIndex = 0;
+          state.currentIndex = Number(json.currentIndex || 0);
+          state.votingOpen = json.votingOpen !== false;
+          state.showResults = json.showResults !== false;
+          state.responses = json.responses || [];
+          enterPresenterSpace("studio");
+        } catch (e) {
+          err.textContent = "Erreur réseau lors du chargement.";
+          err.classList.remove("hidden");
+        }
+      };
+    }
+
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-desc").textContent = desc;
+      document.getElementById("modal-fields").classList.add("hidden");
+      document.getElementById("modal-sessions-list").classList.add("hidden");
+      document.getElementById("modal-error").classList.add("hidden");
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+      document.getElementById("modal-confirm-btn").onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    // =====================================================================
+    // NAVIGATION GÉNÉRALE
+    // =====================================================================
+    function goHome() {
+      clearInterval(syncTimer);
+      state.role = null;
+      document.getElementById("view-presenter").classList.add("hidden");
+      document.getElementById("view-participant").classList.add("hidden");
+      document.getElementById("view-home").classList.remove("hidden");
+    }
+
+    function enterPresenterSpace(subview) {
+      document.getElementById("view-home").classList.add("hidden");
+      document.getElementById("view-participant").classList.add("hidden");
+      document.getElementById("view-presenter").classList.remove("hidden");
+
+      document.getElementById("pres-header-code").textContent = state.sessionCode;
+      document.getElementById("live-banner-code").textContent = state.sessionCode;
+      document.getElementById("live-qr-code-txt").textContent = state.sessionCode;
+      document.getElementById("live-banner-url").textContent = CONFIG.SITE_URL;
+      document.getElementById("live-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(CONFIG.SITE_URL)}`;
+
+      document.getElementById("studio-session-title").value = state.sessionTitle;
+      document.getElementById("pres-header-title").textContent = state.sessionTitle;
+
+      setPresenterView(subview || "studio");
+    }
+
+    function setPresenterView(view) {
+      state.presenterView = view;
+      ["studio", "live", "history"].forEach(v => {
+        document.getElementById(`pres-view-${v}`).classList.toggle("hidden", v !== view);
+        const btn = document.getElementById(`subtab-${v}`);
+        btn.className = v === view
+          ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs cursor-pointer"
+          : "px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      });
+
+      clearInterval(syncTimer);
+      if (view === "studio") {
+        renderStudio();
+      } else if (view === "live") {
+        renderLiveStage();
+        fetchPresenterData();
+        syncTimer = setInterval(fetchPresenterData, 3500);
+      } else if (view === "history") {
+        fetchPresenterData();
+        renderHistoryTable();
+      }
+    }
+
+    // =====================================================================
+    // STUDIO : ÉDITEUR DE QUESTIONNAIRE
+    // =====================================================================
+    function markStudioDirty() {
+      state.studioDirty = true;
+      state.sessionTitle = document.getElementById("studio-session-title").value || "Présentation";
+      document.getElementById("pres-header-title").textContent = state.sessionTitle;
+      document.getElementById("studio-dirty-badge").classList.remove("hidden");
+    }
+
+    function renderStudio() {
+      document.getElementById("studio-count").textContent = state.slides.length;
+      document.getElementById("studio-dirty-badge").classList.toggle("hidden", !state.studioDirty);
+
+      if (state.selectedStudioIndex >= state.slides.length) {
+        state.selectedStudioIndex = Math.max(0, state.slides.length - 1);
+      }
+
+      const listEl = document.getElementById("studio-slides-list");
+      listEl.innerHTML = state.slides.map((s, idx) => {
+        const active = idx === state.selectedStudioIndex;
+        return `
+          <div onclick="selectStudioSlide(${idx})" class="p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 ${active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-indigo-600">${idx + 1}. ${typeLabel(s.type)}</div>
+              <div class="text-xs font-semibold text-slate-800 truncate">${escapeHTML(s.question || "Sans titre")}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              <button type="button" onclick="moveSlide(${idx}, -1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer" title="Monter">↑</button>
+              <button type="button" onclick="moveSlide(${idx}, 1)" class="px-1.5 py-0.5 text-xs rounded hover:bg-slate-200 text-slate-500 cursor-pointer" title="Descendre">↓</button>
+              <button type="button" onclick="deleteSlide(${idx})" class="px-1.5 py-0.5 text-xs rounded hover:bg-rose-100 text-rose-600 cursor-pointer" title="Supprimer">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderStudioSlideEditor();
+    }
+
+    function selectStudioSlide(idx) {
+      state.selectedStudioIndex = idx;
+      renderStudio();
+    }
+
+    function addSlide(type) {
+      const id = "s_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+      let newSlide = { id, type, question: "", subtitle: "" };
+
+      if (type === "poll") {
+        newSlide.question = "Nouvelle question de sondage ?";
+        newSlide.subtitle = "Choisissez une réponse";
+        newSlide.options = ["Option A", "Option B", "Option C"];
+      } else if (type === "scatter") {
+        newSlide.question = "Positionnez votre avis sur la matrice";
+        newSlide.subtitle = "Touchez le graphique pour placer votre point";
+        newSlide.xLeft = "Faible";
+        newSlide.xRight = "Élevé";
+        newSlide.yTop = "Prioritaire";
+        newSlide.yBottom = "Secondaire";
+      } else if (type === "wordcloud") {
+        newSlide.question = "Quel mot vous vient à l'esprit ?";
+        newSlide.subtitle = "Envoyez un mot court";
+      } else if (type === "qa") {
+        newSlide.question = "Vos questions pour l'intervenant";
+        newSlide.subtitle = "Posez vos questions en direct";
+      } else {
+        newSlide.question = "Nouvelle section";
+        newSlide.subtitle = "Regardez l'écran principal";
+      }
+
+      state.slides.push(newSlide);
+      state.selectedStudioIndex = state.slides.length - 1;
+      markStudioDirty();
+      renderStudio();
+    }
+
+    function moveSlide(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.slides.length) return;
+      const temp = state.slides[idx];
+      state.slides[idx] = state.slides[target];
+      state.slides[target] = temp;
+      state.selectedStudioIndex = target;
+      markStudioDirty();
+      renderStudio();
+    }
+
+    function deleteSlide(idx) {
+      if (state.slides.length <= 1) {
+        showToast("Votre questionnaire doit contenir au moins une étape.");
+        return;
+      }
+      state.slides.splice(idx, 1);
+      if (state.selectedStudioIndex >= state.slides.length) {
+        state.selectedStudioIndex = state.slides.length - 1;
+      }
+      markStudioDirty();
+      renderStudio();
+    }
+
+    function renderStudioSlideEditor() {
+      const container = document.getElementById("studio-editor-body");
+      const slide = state.slides[state.selectedStudioIndex];
+      if (!slide) {
+        container.innerHTML = `<p class="text-sm text-slate-400">Sélectionnez une étape à gauche.</p>`;
+        return;
+      }
+
+      let specificHTML = "";
+
+      if (slide.type === "poll") {
+        const optsHTML = (slide.options || []).map((opt, i) => `
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 w-5">${i + 1}.</span>
+            <input type="text" value="${escapeHTML(opt)}" oninput="updatePollOption(${i}, this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="removePollOption(${i})" class="px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">✕</button>
+          </div>
+        `).join("");
+
+        specificHTML = `
+          <div class="mt-5">
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Choix de réponses (QCM)</label>
+            <div class="space-y-2 mb-3">${optsHTML}</div>
+            <button type="button" onclick="addPollOption()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">+ Ajouter une option</button>
+          </div>
+        `;
+      } else if (slide.type === "scatter") {
+        specificHTML = `
+          <div class="mt-5 grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Horizontal — Gauche (0%)</label>
+              <input type="text" value="${escapeHTML(slide.xLeft || '')}" oninput="updateSlideField('xLeft', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Horizontal — Droite (100%)</label>
+              <input type="text" value="${escapeHTML(slide.xRight || '')}" oninput="updateSlideField('xRight', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Vertical — Haut (100%)</label>
+              <input type="text" value="${escapeHTML(slide.yTop || '')}" oninput="updateSlideField('yTop', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Axe Vertical — Bas (0%)</label>
+              <input type="text" value="${escapeHTML(slide.yBottom || '')}" oninput="updateSlideField('yBottom', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Étape ${state.selectedStudioIndex + 1} • ${typeLabel(slide.type)}</span>
+          <select onchange="changeSlideType(this.value)" class="text-xs font-semibold border border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50">
+            <option value="poll" ${slide.type === 'poll' ? 'selected' : ''}>📊 Sondage QCM</option>
+            <option value="scatter" ${slide.type === 'scatter' ? 'selected' : ''}>📍 Nuage de points 2D</option>
+            <option value="wordcloud" ${slide.type === 'wordcloud' ? 'selected' : ''}>☁️ Nuage de mots</option>
+            <option value="qa" ${slide.type === 'qa' ? 'selected' : ''}>💬 Questions Q&A</option>
+            <option value="welcome" ${slide.type === 'welcome' ? 'selected' : ''}>👋 Écran Titre / Pause</option>
+          </select>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Intitulé de la question / Titre</label>
+            <input type="text" value="${escapeHTML(slide.question)}" oninput="updateSlideField('question', this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Consigne ou sous-titre (optionnel)</label>
+            <input type="text" value="${escapeHTML(slide.subtitle || '')}" oninput="updateSlideField('subtitle', this.value)" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        ${specificHTML}
+      `;
+    }
+
+    function updateSlideField(field, val) {
+      const s = state.slides[state.selectedStudioIndex];
+      if (!s) return;
+      s[field] = val;
+      markStudioDirty();
+      // Rafraîchit le titre dans la liste à gauche sans perdre le focus
+      if (field === "question") {
+        const cards = document.getElementById("studio-slides-list").children;
+        if (cards[state.selectedStudioIndex]) {
+          const titleDiv = cards[state.selectedStudioIndex].querySelector(".truncate");
+          if (titleDiv) titleDiv.textContent = val || "Sans titre";
+        }
+      }
+    }
+
+    function changeSlideType(newType) {
+      const s = state.slides[state.selectedStudioIndex];
+      if (!s) return;
+      s.type = newType;
+      if (newType === "poll" && (!s.options || s.options.length === 0)) {
+        s.options = ["Option 1", "Option 2"];
+      }
+      if (newType === "scatter") {
+        s.xLeft = s.xLeft || "Gauche";
+        s.xRight = s.xRight || "Droite";
+        s.yTop = s.yTop || "Haut";
+        s.yBottom = s.yBottom || "Bas";
+      }
+      markStudioDirty();
+      renderStudio();
+    }
+
+    function updatePollOption(i, val) {
+      const s = state.slides[state.selectedStudioIndex];
+      if (s && s.options) {
+        s.options[i] = val;
+        markStudioDirty();
+      }
+    }
+
+    function addPollOption() {
+      const s = state.slides[state.selectedStudioIndex];
+      if (s) {
+        s.options = s.options || [];
+        s.options.push("Nouvelle option");
+        markStudioDirty();
+        renderStudioSlideEditor();
+      }
+    }
+
+    function removePollOption(i) {
+      const s = state.slides[state.selectedStudioIndex];
+      if (s && s.options && s.options.length > 2) {
+        s.options.splice(i, 1);
+        markStudioDirty();
+        renderStudioSlideEditor();
+      } else {
+        showToast("Un sondage doit avoir au moins 2 options.");
+      }
+    }
+
+    async function saveStudioToCloud(silent) {
+      const btn = document.getElementById("btn-save-studio");
+      if (btn) btn.textContent = "⏳ Enregistrement...";
+      try {
+        if (state.currentIndex >= state.slides.length) state.currentIndex = 0;
+        await fetch(CONFIG.SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveSession",
+            session: state.sessionCode,
+            title: state.sessionTitle,
+            slides: state.slides,
+            currentIndex: state.currentIndex,
+            votingOpen: state.votingOpen,
+            showResults: state.showResults
+          })
+        });
+        state.studioDirty = false;
+        document.getElementById("studio-dirty-badge").classList.add("hidden");
+        if (!silent) showToast("Questionnaire enregistré dans Google Sheets !");
+      } catch (e) {
+        showToast("Erreur lors de la sauvegarde.");
+      } finally {
+        if (btn) btn.textContent = "💾 Enregistrer le questionnaire";
+      }
+    }
+
+    async function saveAndStartLive() {
+      await saveStudioToCloud(true);
+      setPresenterView("live");
+    }
+
+    // =====================================================================
+    // MODE PRÉSENTATION LIVE (CONTRÔLE PAS À PAS & GRAPHIQUES)
+    // =====================================================================
+    function toggleLiveQR() {
+      document.getElementById("live-qr-modal").classList.toggle("hidden");
+    }
+
+    async function changeLiveSlide(delta) {
+      const next = state.currentIndex + delta;
+      if (next < 0 || next >= state.slides.length) return;
+      state.currentIndex = next;
+      state.votingOpen = true; // Rouvre automatiquement les votes sur la nouvelle question
+      renderLiveStage();
+
+      try {
+        await fetch(CONFIG.SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "updateState",
+            session: state.sessionCode,
+            currentIndex: state.currentIndex,
+            votingOpen: state.votingOpen,
+            showResults: state.showResults
+          })
+        });
+      } catch (e) { console.error(e); }
+    }
+
+    async function toggleShowResults() {
+      state.showResults = !state.showResults;
+      renderLiveStage();
+      await fetch(CONFIG.SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "updateState", session: state.sessionCode, showResults: state.showResults })
+      });
+    }
+
+    async function toggleVotingLock() {
+      state.votingOpen = !state.votingOpen;
+      renderLiveStage();
+      await fetch(CONFIG.SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "updateState", session: state.sessionCode, votingOpen: state.votingOpen })
+      });
+    }
+
+    function clearCurrentSlideResponses() {
+      const slide = state.slides[state.currentIndex];
+      if (!slide) return;
+      openConfirmModal(
+        "Réinitialiser cette question ?",
+        "Les réponses reçues pour cette slide seront effacées (les autres questions sont conservées).",
+        async () => {
+          showToast("Suppression des réponses de la slide...");
+          await fetch(CONFIG.SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "clearResponses", session: state.sessionCode, slideId: slide.id })
+          });
+          await fetchPresenterData();
+          showToast("Slide réinitialisée.");
+        }
+      );
+    }
+
+    async function fetchPresenterData() {
+      if (!state.sessionCode) return;
+      try {
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?session=${encodeURIComponent(state.sessionCode)}`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          state.responses = json.responses || [];
+          if (state.presenterView === "live") renderLiveStage();
+          if (state.presenterView === "history") renderHistoryTable();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function renderLiveStage() {
+      const total = state.slides.length;
+      const slide = state.slides[state.currentIndex];
+      if (!slide) return;
+
+      document.getElementById("live-slide-badge").textContent = `Étape ${state.currentIndex + 1} / ${total} • ${typeLabel(slide.type)}`;
+      document.getElementById("live-slide-title").textContent = slide.question || "";
+      document.getElementById("live-slide-subtitle").textContent = slide.subtitle || "";
+
+      document.getElementById("btn-prev-slide").disabled = state.currentIndex === 0;
+      document.getElementById("btn-next-slide").disabled = state.currentIndex >= total - 1;
+
+      document.getElementById("live-lock-badge").classList.toggle("hidden", state.votingOpen);
+      document.getElementById("btn-toggle-lock").textContent = state.votingOpen ? "🔒 Fermer les votes" : "🔓 Rouvrir les votes";
+      document.getElementById("btn-toggle-results").textContent = state.showResults ? "👁️ Masquer résultats" : "👁️ Révéler résultats";
+
+      const slideResps = state.responses.filter(r => r.slideId === slide.id);
+      document.getElementById("live-slide-resp-count").textContent = slideResps.length;
+
+      const stage = document.getElementById("live-stage-content");
+
+      // Écran d'accueil / transition
+      if (slide.type === "welcome") {
+        stage.innerHTML = `
+          <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <p class="text-lg font-bold text-indigo-600 mb-1">Prêts à démarrer ?</p>
+            <p class="text-sm text-slate-500">Utilisez le bouton <strong>Question suivante ▶</strong> dès que les participants sont connectés avec le code <strong>${escapeHTML(state.sessionCode)}</strong>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Si résultats masqués volontairement par le présentateur
+      if (!state.showResults) {
+        stage.innerHTML = `
+          <div class="p-12 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-center">
+            <p class="text-xl font-bold text-slate-700 mb-2">🙈 Résultats masqués temporairement</p>
+            <p class="text-sm text-slate-500"><strong>${slideResps.length}</strong> réponse(s) reçue(s) en coulisses. Cliquez sur <strong>👁️ Révéler résultats</strong> pour afficher le graphique.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 1. Rendu Sondage QCM
+      if (slide.type === "poll") {
+        const totalVotes = slideResps.length;
+        const colors = ["bg-indigo-600", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-sky-500", "bg-violet-600"];
+        stage.innerHTML = `<div class="space-y-4">` + (slide.options || []).map((opt, i) => {
+          const count = slideResps.filter(r => String(r.v1) === String(opt)).length;
+          const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between items-baseline mb-1.5">
+                <span class="font-bold text-slate-800 text-base">${escapeHTML(opt)}</span>
+                <span class="text-sm font-extrabold text-slate-700">${count} vote(s) <span class="text-indigo-600">(${pct}%)</span></span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-2xl h-6 overflow-hidden p-1">
+                <div class="${colors[i % colors.length]} h-4 rounded-xl bar-fill" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      }
+
+      // 2. Rendu Nuage de points 2D
+      else if (slide.type === "scatter") {
+        let sumX = 0, sumY = 0, dots = "";
+        slideResps.forEach(r => {
+          const x = Math.max(0, Math.min(100, Number(r.v1)));
+          const y = Math.max(0, Math.min(100, Number(r.v2)));
+          sumX += x; sumY += y;
+          dots += `<div title="${escapeHTML(r.auteur)} (${x}%, ${y}%)" class="absolute w-4 h-4 bg-indigo-600/85 border-2 border-white rounded-full shadow-sm" style="left:${x}%; bottom:${y}%; transform:translate(-50%, 50%)"></div>`;
+        });
+        let avgBadge = "";
+        if (slideResps.length > 0) {
+          const avgX = Math.round(sumX / slideResps.length);
+          const avgY = Math.round(sumY / slideResps.length);
+          dots += `<div title="Moyenne du groupe (${avgX}%, ${avgY}%)" class="absolute w-7 h-7 bg-rose-600 border-2 border-white rounded-full shadow-lg z-10 animate-pulse" style="left:${avgX}%; bottom:${avgY}%; transform:translate(-50%, 50%)"></div>`;
+          avgBadge = `<span class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1 rounded-full">🎯 Barycentre (Moyenne) : X=${avgX}% / Y=${avgY}%</span>`;
+        }
+
+        stage.innerHTML = `
+          <div class="text-center mb-3">${avgBadge}</div>
+          <div class="relative w-full max-w-lg mx-auto aspect-square bg-slate-50 border-2 border-slate-300 rounded-2xl scatter-grid">
+            <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-400/60"></div>
+            <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-400/60"></div>
+            <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-extrabold bg-white/95 px-2.5 py-1 rounded-lg shadow-2xs">${escapeHTML(slide.yTop || 'Haut')}</span>
+            <span class="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-extrabold bg-white/95 px-2.5 py-1 rounded-lg shadow-2xs">${escapeHTML(slide.yBottom || 'Bas')}</span>
+            <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-extrabold bg-white/95 px-2.5 py-1 rounded-lg shadow-2xs">${escapeHTML(slide.xLeft || 'Gauche')}</span>
+            <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-extrabold bg-white/95 px-2.5 py-1 rounded-lg shadow-2xs">${escapeHTML(slide.xRight || 'Droite')}</span>
+            ${dots}
+          </div>
+        `;
+      }
+
+      // 3. Rendu Nuage de mots
+      else if (slide.type === "wordcloud") {
+        const freq = {};
+        slideResps.forEach(r => {
+          const w = String(r.v1 || "").trim().toLowerCase();
+          if (w) freq[w] = (freq[w] || 0) + 1;
+        });
+        const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+        const colors = ["text-indigo-600", "text-emerald-600", "text-amber-600", "text-rose-600", "text-sky-600", "text-violet-600"];
+        stage.innerHTML = entries.length === 0
+          ? `<div class="p-12 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400">En attente des premiers mots des participants...</div>`
+          : `<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 min-h-[240px] p-6 rounded-2xl bg-slate-50 border border-slate-200">` +
+              entries.map(([word, count], i) => {
+                const size = Math.min(54, 18 + count * 7);
+                return `<span class="font-extrabold ${colors[i % colors.length]} transition-all" style="font-size:${size}px">${escapeHTML(word)} <sup class="text-xs opacity-60">${count}</sup></span>`;
+              }).join("") +
+            `</div>`;
+      }
+
+      // 4. Rendu Q&A
+      else if (slide.type === "qa") {
+        const list = [...slideResps].reverse();
+        stage.innerHTML = list.length === 0
+          ? `<div class="p-12 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-400">Aucune question posée pour l'instant...</div>`
+          : `<div class="grid sm:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">` +
+              list.map(r => `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p class="font-semibold text-slate-800 text-sm leading-snug">${escapeHTML(r.v1)}</p>
+                  <p class="text-[11px] text-slate-400 mt-2 font-medium">— ${escapeHTML(r.auteur || 'Anonyme')}</p>
+                </div>
+              `).join("") +
+            `</div>`;
+      }
+    }
+
+    // =====================================================================
+    // HISTORIQUE & EXPORT CSV
+    // =====================================================================
+    function renderHistoryTable() {
+      const slideMap = {};
+      state.slides.forEach((s, idx) => { slideMap[s.id] = `${idx + 1}. ${s.question}`; });
+
+      const tbody = document.getElementById("history-tbody");
+      if (state.responses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Aucune réponse enregistrée pour cette session.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = [...state.responses].reverse().map(r => {
+        const d = new Date(r.date);
+        const hr = isNaN(d) ? "" : d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const qTitle = slideMap[r.slideId] || "Question supprimée";
+        const val = r.type === "scatter" ? `X: ${r.v1}% / Y: ${r.v2}%` : escapeHTML(r.v1);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 text-xs text-slate-500">${hr}</td>
+            <td class="py-2.5 px-4 text-xs font-semibold text-slate-700 max-w-[220px] truncate">${escapeHTML(qTitle)}</td>
+            <td class="py-2.5 px-4 text-xs">${typeLabel(r.type)}</td>
+            <td class="py-2.5 px-4 text-sm font-medium text-slate-900">${val}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHTML(r.auteur || 'Anonyme')}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function clearAllSessionResponses() {
+      openConfirmModal(
+        "Vider toutes les réponses ?",
+        `Toutes les réponses de la session ${state.sessionCode} seront effacées (vos questions Studio sont conservées).`,
+        async () => {
+          await fetch(CONFIG.SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "clearResponses", session: state.sessionCode })
+          });
+          await fetchPresenterData();
+          showToast("Toutes les réponses ont été supprimées.");
+        }
+      );
+    }
+
+    function exportCSV() {
+      if (state.responses.length === 0) {
+        showToast("Aucune réponse à exporter.");
+        return;
+      }
+      const slideMap = {};
+      state.slides.forEach((s, idx) => { slideMap[s.id] = `Q${idx + 1} - ${s.question}`; });
+
+      const header = ["Date", "Session", "Question", "Type", "Valeur1", "Valeur2", "Participant"];
+      const rows = state.responses.map(r => [
+        r.date,
+        r.session,
+        `"${String(slideMap[r.slideId] || r.slideId).replace(/"/g, '""')}"`,
+        r.type,
+        `"${String(r.v1).replace(/"/g, '""')}"`,
+        r.v2,
+        `"${String(r.auteur || 'Anonyme').replace(/"/g, '""')}"`
+      ].join(";"));
+
+      const blob = new Blob(["\uFEFF" + [header.join(";")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Resultats_${state.sessionCode}.csv`;
+      a.click();
+    }
+
+    // =====================================================================
+    // ESPACE PARTICIPANT (SYNCHRONISÉ AU DÉFILEMENT DU PRÉSENTATEUR)
+    // =====================================================================
+    async function joinParticipant() {
+      const code = document.getElementById("join-code-input").value.trim().toUpperCase();
+      const name = document.getElementById("join-name-input").value.trim() || "Anonyme";
+      if (code.length !== 4) {
+        showToast("Veuillez saisir le code à 4 caractères affiché à l'écran.");
+        return;
+      }
+
+      showToast("Connexion à la session...");
+      try {
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(code)}`);
+        const json = await res.json();
+        if (json.status === "not_found") {
+          showToast("Code session introuvable. Vérifiez l'écran du présentateur.");
+          return;
+        }
+        state.role = "participant";
+        state.sessionCode = code;
+        state.participantName = name;
+        state.participantSlide = null;
+
+        document.getElementById("view-home").classList.add("hidden");
+        document.getElementById("view-presenter").classList.add("hidden");
+        document.getElementById("view-participant").classList.remove("hidden");
+
+        applyParticipantState(json);
+        clearInterval(syncTimer);
+        syncTimer = setInterval(pollParticipantState, 2800);
+      } catch (e) {
+        showToast("Erreur de connexion au serveur.");
+      }
+    }
+
+    async function pollParticipantState() {
+      if (state.role !== "participant" || !state.sessionCode) return;
+      try {
+        const res = await fetch(`${CONFIG.SCRIPT_URL}?mode=participant&session=${encodeURIComponent(state.sessionCode)}`);
+        const json = await res.json();
+        if (json.status === "ok") applyParticipantState(json);
+      } catch (e) { console.error(e); }
+    }
+
+    function applyParticipantState(json) {
+      document.getElementById("part-session-title").textContent = json.title || state.sessionCode;
+      document.getElementById("part-step-badge").textContent = `Étape ${(json.currentIndex || 0) + 1}/${json.totalSlides || 1}`;
+
+      const newSlide = json.currentSlide;
+      const prevId = state.participantSlide ? state.participantSlide.id : null;
+      const prevLock = state.votingOpen;
+
+      // Ne redessine l'écran du téléphone que si le présentateur a changé de slide ou fermé/ouvert le vote
+      if (!newSlide || newSlide.id !== prevId || json.votingOpen !== prevLock) {
+        state.participantSlide = newSlide;
+        state.votingOpen = json.votingOpen;
+        state.tempScatterPoint = null;
+        renderParticipantStage();
+      }
+    }
+
+    function renderParticipantStage() {
+      const stage = document.getElementById("part-stage");
+      const slide = state.participantSlide;
+
+      if (!slide) {
+        stage.innerHTML = `<p class="text-center text-slate-400">En attente du présentateur...</p>`;
+        return;
+      }
+
+      if (slide.type === "welcome") {
+        stage.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-4xl mb-3">👋</div>
+            <h2 class="text-xl font-extrabold text-slate-900 mb-2">${escapeHTML(slide.question)}</h2>
+            <p class="text-sm text-slate-500">${escapeHTML(slide.subtitle || "La présentation va commencer d'un instant à l'autre.")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!state.votingOpen) {
+        stage.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-3xl mb-2">🔒</div>
+            <h2 class="text-lg font-bold text-slate-800 mb-1">${escapeHTML(slide.question)}</h2>
+            <p class="text-sm text-rose-600 font-semibold mt-2">Les votes sont fermés pour cette question. Regardez l'écran principal !</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Si déjà voté sur une question à réponse unique (Sondage ou Nuage 2D)
+      if ((slide.type === "poll" || slide.type === "scatter") && state.votedSlideIds[slide.id]) {
+        stage.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-4xl mb-3">✅</div>
+            <h2 class="text-lg font-extrabold text-emerald-700 mb-1">Réponse enregistrée !</h2>
+            <p class="text-sm text-slate-500">Votre écran passera automatiquement à la question suivante dès que l'animateur avancera.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let bodyHTML = "";
+
+      if (slide.type === "poll") {
+        bodyHTML = `<div class="space-y-2.5 mt-4">` + (slide.options || []).map((opt, idx) => `
+          <button type="button" onclick="submitParticipantVote('poll', ${idx})" class="w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-semibold text-sm transition cursor-pointer">
+            ${escapeHTML(opt)}
+          </button>
+        `).join("") + `</div>`;
+      }
+
+      else if (slide.type === "scatter") {
+        bodyHTML = `
+          <div id="part-scatter-box" class="relative w-full aspect-square max-w-xs mx-auto my-4 bg-slate-50 border-2 border-slate-300 rounded-2xl scatter-grid cursor-crosshair select-none">
+            <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-400/60 pointer-events-none"></div>
+            <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-400/60 pointer-events-none"></div>
+            <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[11px] font-bold bg-white/90 px-2 py-0.5 rounded pointer-events-none">${escapeHTML(slide.yTop || 'Haut')}</span>
+            <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-bold bg-white/90 px-2 py-0.5 rounded pointer-events-none">${escapeHTML(slide.yBottom || 'Bas')}</span>
+            <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-bold bg-white/90 px-2 py-0.5 rounded pointer-events-none">${escapeHTML(slide.xLeft || 'Gauche')}</span>
+            <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-bold bg-white/90 px-2 py-0.5 rounded pointer-events-none">${escapeHTML(slide.xRight || 'Droite')}</span>
+            <div id="part-scatter-dot" class="hidden absolute w-5 h-5 bg-indigo-600 border-2 border-white rounded-full shadow-md pointer-events-none"></div>
+          </div>
+          <button type="button" onclick="submitParticipantVote('scatter')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">
+            Valider ma position
+          </button>
+        `;
+      }
+
+      else if (slide.type === "wordcloud") {
+        bodyHTML = `
+          <div class="mt-4 space-y-3">
+            <input id="part-wc-input" type="text" maxlength="28" placeholder="Tapez un mot..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" />
+            <button type="button" onclick="submitParticipantVote('wordcloud')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">
+              Envoyer le mot
+            </button>
+          </div>
+        `;
+      }
+
+      else if (slide.type === "qa") {
+        bodyHTML = `
+          <div class="mt-4 space-y-3">
+            <textarea id="part-qa-input" rows="3" maxlength="300" placeholder="Écrivez votre question ici..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+            <button type="button" onclick="submitParticipantVote('qa')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">
+              Envoyer ma question
+            </button>
+          </div>
+        `;
+      }
+
+      stage.innerHTML = `
+        <div>
+          <span class="text-[11px] font-bold uppercase text-indigo-600">${typeLabel(slide.type)}</span>
+          <h2 class="text-xl font-extrabold text-slate-900 mt-1">${escapeHTML(slide.question)}</h2>
+          ${slide.subtitle ? `<p class="text-xs text-slate-500 mt-1">${escapeHTML(slide.subtitle)}</p>` : ''}
+          ${bodyHTML}
+        </div>
+      `;
+
+      // Attacher l'événement tactile/clic pour le nuage 2D
+      if (slide.type === "scatter") {
+        const box = document.getElementById("part-scatter-box");
+        box.addEventListener("click", e => {
+          const rect = box.getBoundingClientRect();
+          const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+          const y = Math.max(0, Math.min(100, Math.round(((rect.bottom - e.clientY) / rect.height) * 100)));
+          state.tempScatterPoint = { x, y };
+          const dot = document.getElementById("part-scatter-dot");
+          dot.style.left = `${x}%`;
+          dot.style.bottom = `${y}%`;
+          dot.style.transform = "translate(-50%, 50%)";
+          dot.classList.remove("hidden");
+        });
+      }
+    }
+
+    async function submitParticipantVote(type, optIndex) {
+      const slide = state.participantSlide;
+      if (!slide) return;
+
+      let v1 = "", v2 = "";
+      if (type === "poll") {
+        v1 = slide.options[optIndex];
+      } else if (type === "scatter") {
+        if (!state.tempScatterPoint) {
+          showToast("Touchez d'abord le graphique pour placer votre point.");
+          return;
+        }
+        v1 = state.tempScatterPoint.x;
+        v2 = state.tempScatterPoint.y;
+      } else if (type === "wordcloud") {
+        const inp = document.getElementById("part-wc-input");
+        v1 = inp.value.trim();
+        if (!v1) return;
+        inp.value = "";
+      } else if (type === "qa") {
+        const inp = document.getElementById("part-qa-input");
+        v1 = inp.value.trim();
+        if (!v1) return;
+        inp.value = "";
+      }
+
+      if (type === "poll" || type === "scatter") {
+        state.votedSlideIds[slide.id] = true;
+        renderParticipantStage();
+      } else {
+        showToast("Envoyé ! Vous pouvez en soumettre un autre si vous voulez.");
+      }
+
+      try {
+        await fetch(CONFIG.SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "vote",
+            session: state.sessionCode,
+            slideId: slide.id,
+            type: type,
+            v1: v1,
+            v2: v2,
+            auteur: state.participantName
+          })
+        });
+      } catch (e) {
+        showToast("Erreur réseau lors de l'envoi.");
+      }
+    }
+
+    // Raccourcis clavier (flèches gauche / droite en mode Live Présentateur)
+    document.addEventListener("keydown", e => {
+      if (state.role === "presenter" && state.presenterView === "live") {
+        if (e.key === "ArrowRight") changeLiveSlide(1);
+        if (e.key === "ArrowLeft") changeLiveSlide(-1);
+      }
+    });
+  </script>
+</body>
+</html>
